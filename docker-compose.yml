@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cineseat}
+      POSTGRES_USER: ${POSTGRES_USER:-cineseat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cineseat-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    labels:
+      ao.session: ${AO_SESSION_ID:-}
+
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cineseat}
+      POSTGRES_USER: ${POSTGRES_USER:-cineseat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cineseat-local}
+      POSTGRES_HOST: db
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-cineseat-insecure-local-development-only}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-Asia/Kolkata}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health/', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    labels:
+      ao.session: ${AO_SESSION_ID:-}
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/', { signal: AbortSignal.timeout(2000) }).then(async response => { if (!response.ok || !(await response.text()).includes('id=\"root\"')) process.exitCode = 1; }).catch(() => { process.exitCode = 1; });"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    labels:
+      ao.session: ${AO_SESSION_ID:-}
+
+volumes:
+  postgres-data:
