@@ -232,7 +232,7 @@ export default function BookingPage() {
 
   return (
     <div className="cs-page">
-      <div className="cs-cluster cs-cluster--between">
+      <div className={`cs-cluster cs-cluster--between ${styles.bookingHead}`}>
         <div className="cs-stack" style={{ '--stack-gap': '0.4rem' }}>
           <Link to="/" className={styles.backLink}>
             ← All theatres
@@ -355,7 +355,6 @@ export default function BookingPage() {
 
           {status === 'confirmed' ? (
             <section className={`cs-card ${styles.successPanel}`} aria-labelledby="confirmed-heading">
-              <p className="cs-eyebrow">You&apos;re booked</p>
               <h2 id="confirmed-heading">Booking confirmed</h2>
               <p>
                 {seatSummary} at {show.theatre_name}. Keep the reference{' '}
@@ -428,8 +427,7 @@ export default function BookingPage() {
               <p className="cs-eyebrow">Hold expired</p>
               <h2 id="expired-heading">Your seats were released</h2>
               <p>
-                The five-minute hold ended before confirmation. Nothing was charged and no booking
-                was created.
+                The five-minute hold ended before confirmation. You can choose seats again.
               </p>
               <div className="cs-cluster">
                 <Link to={`/shows/${show.id}`} className="cs-button cs-button--primary cs-button--sm">
@@ -444,7 +442,6 @@ export default function BookingPage() {
 
           {status === 'cancelled' ? (
             <section className="cs-card" aria-labelledby="cancelled-heading">
-              <p className="cs-eyebrow">Cancelled</p>
               <h2 id="cancelled-heading">This booking is cancelled</h2>
               <p>
                 The seats were released{booking.cancelled_at ? ` ${formatDateTimeWithZone(booking.cancelled_at)}` : ''}.
@@ -462,7 +459,7 @@ export default function BookingPage() {
         </div>
 
         <aside className={styles.sidebar}>
-          <div className="cs-card">
+          <div className={`cs-card ${styles.summaryCard}`}>
             <h2 style={{ fontSize: '1.35rem' }}>Booking summary</h2>
             <p className="cs-text-sm cs-muted" style={{ marginTop: '0.25rem' }}>
               Reference <span className={styles.reference}>{booking.reference}</span>

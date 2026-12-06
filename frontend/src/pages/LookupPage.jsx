@@ -46,13 +46,12 @@ export default function LookupPage() {
   }
 
   return (
-    <div className="cs-page">
-      <div className="cs-stack" style={{ '--stack-gap': '0.5rem' }}>
+    <div className={`cs-page ${styles.lookupPage}`}>
+      <div className={styles.bookingHead}>
         <p className="cs-eyebrow">Bookings</p>
         <h1>Find a booking</h1>
         <p className="cs-lede">
-          Enter the phone number used at confirmation. We list confirmed bookings and any cancelled
-          history, newest first. Live holds are not shown here.
+          Use the phone number from your confirmation to find confirmed and cancelled bookings.
         </p>
       </div>
 

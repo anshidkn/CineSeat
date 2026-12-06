@@ -29,8 +29,8 @@ h4 {
 h1 {
   font-family: var(--cs-font-serif);
   font-weight: 400;
-  font-size: clamp(2rem, 4vw, 3.25rem);
-  letter-spacing: -0.015em;
+  font-size: clamp(2.45rem, 4.4vw, 4rem);
+  letter-spacing: -0.045em;
 }
 
 h2 {
@@ -97,7 +97,8 @@ code {
 
 .cs-page {
   display: grid;
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cs-page-gap);
   padding-block: clamp(1.5rem, 4vw, 2.75rem) 4rem;
 }
 
@@ -110,6 +111,8 @@ code {
   display: grid;
   gap: var(--stack-gap, 1rem);
 }
+
+.cs-page h1, .cs-page h2, .cs-page h3 { overflow-wrap: anywhere; }
 
 .cs-cluster {
   display: flex;
@@ -176,7 +179,8 @@ code {
 /* ---------- surfaces ---------- */
 
 .cs-card {
-  padding: clamp(1.25rem, 2vw, 1.75rem);
+  min-width: 0;
+  padding: var(--cs-panel-pad);
   border: 1px solid var(--cs-border);
   border-radius: var(--cs-radius-lg);
   background: var(--cs-surface);
@@ -301,6 +305,8 @@ code {
 
 .cs-input,
 .cs-select {
+  min-width: 0;
+  max-width: 100%;
   width: 100%;
   min-height: 2.75rem;
   padding: 0.55rem 0.75rem;
@@ -502,7 +508,8 @@ code {
 
 .cs-table {
   width: 100%;
-  min-width: 38rem;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
   border-collapse: collapse;
 }
 
@@ -555,12 +562,12 @@ code {
 .cs-countdown {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 0.75rem;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid var(--cs-border);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e0c18c;
   border-radius: var(--cs-radius);
-  background: var(--cs-surface-alt);
+  background: var(--cs-warning-soft);
 }
 
 .cs-countdown__label {
@@ -572,7 +579,8 @@ code {
 .cs-countdown__value {
   color: var(--cs-accent);
   font-family: var(--cs-font-mono);
-  font-size: 1.3rem;
+  font-size: 2rem;
+  line-height: 1;
   font-weight: 700;
   letter-spacing: 0.02em;
 }

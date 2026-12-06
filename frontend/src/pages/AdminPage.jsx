@@ -11,6 +11,8 @@ import {
 } from '../lib/time.js'
 import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
+import { TheatrePhoto } from '../components/TheatrePhoto.jsx'
+import { ShowAvailability } from '../components/ShowAvailability.jsx'
 import styles from './pages.module.css'
 
 export default function AdminPage() {
@@ -116,19 +118,12 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="cs-page">
-      <div className="cs-stack" style={{ '--stack-gap': '0.5rem' }}>
+    <div className={`cs-page ${styles.operatorPage}`}>
+      <header className={styles.operatorHead}>
         <p className="cs-eyebrow">Operator</p>
         <h1>Upcoming shows</h1>
-        <p className="cs-lede">
-          Open panel for the loopback local demo. Creating a show validates the theatre and
-          snapshots its fixed seat layout so customers can book immediately.
-        </p>
-      </div>
-
-      <div className="cs-banner cs-banner--info" role="note">
-        This panel is intentionally open on the local demo. No sign-in is required.
-      </div>
+        <p className="cs-muted">Schedule screenings and check seat availability.</p>
+      </header>
 
       <div className={styles.noticeStack}>
         {notice ? (
@@ -168,8 +163,25 @@ export default function AdminPage() {
         ) : null}
       </div>
 
+      <section id="theatres" aria-labelledby="operator-theatres-heading">
+        <div className={styles.sectionHead}><h2 id="operator-theatres-heading">Theatres</h2></div>
+        <ul className={styles.operatorVenues}>
+          {theatres.map((theatre) => {
+            const count = shows.filter((show) => show.theatre_id === theatre.id).length
+            return (
+              <li key={theatre.id}>
+                <TheatrePhoto slug={theatre.slug} className={styles.operatorPhoto} />
+                <div><h3>{theatre.name}</h3><p className="cs-muted cs-text-sm">
+                  {count} scheduled {count === 1 ? 'show' : 'shows'}
+                </p></div>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
       <div className={styles.adminGrid}>
-        <section aria-labelledby="operator-shows-heading">
+        <section id="schedule" className={`cs-card ${styles.schedule}`} aria-labelledby="operator-shows-heading">
           <div className={styles.sectionHead}>
             <h2 id="operator-shows-heading">Scheduled</h2>
             <span className="cs-muted cs-text-sm">
@@ -196,10 +208,10 @@ export default function AdminPage() {
                 <tbody>
                   {shows.map((show) => (
                     <tr key={show.id}>
-                      <td>{show.movie_title}</td>
-                      <td>{show.theatre_name}</td>
-                      <td className={styles.nowrap}>{formatDateTimeWithZone(show.starts_at)}</td>
-                      <td>
+                      <td data-label="Film">{show.movie_title}</td>
+                      <td data-label="Theatre">{show.theatre_name}</td>
+                      <td data-label="Starts">{formatDateTimeWithZone(show.starts_at)}</td>
+                      <td data-label="Booking">
                         <span
                           className={`cs-badge ${
                             show.is_bookable ? 'cs-badge--bookable' : 'cs-badge--closed'
@@ -216,13 +228,12 @@ export default function AdminPage() {
           )}
         </section>
 
-        <aside className={`cs-card ${styles.adminForm}`} aria-labelledby="create-show-heading">
+        <aside id="create-show" className={`cs-card ${styles.adminForm}`} aria-labelledby="create-show-heading">
           <h2 id="create-show-heading" style={{ fontSize: '1.4rem' }}>
             Create a show
           </h2>
           <p className="cs-muted cs-text-sm">
-            One theatre cannot have two shows at the exact same start time. Times are entered in
-            Asia/Kolkata.
+            Choose a theatre, film and start time.
           </p>
 
           <form id="operator-show-form" className={styles.formCard} onSubmit={onSubmit} noValidate>
@@ -286,7 +297,7 @@ export default function AdminPage() {
                 aria-describedby={errors.startsAt ? 'show-start-error' : 'show-start-help'}
               />
               <p className="cs-field__help" id="show-start-help">
-                Entered as India Standard Time and sent to the API with a +05:30 offset.
+                Enter the local time in Asia/Kolkata.
               </p>
               {errors.startsAt ? (
                 <p className="cs-field__error" id="show-start-error">
@@ -300,6 +311,7 @@ export default function AdminPage() {
             </button>
           </form>
         </aside>
+        <ShowAvailability shows={shows} />
       </div>
     </div>
   )

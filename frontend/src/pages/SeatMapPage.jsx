@@ -8,7 +8,7 @@ import { MAX_SEATS_PER_BOOKING } from '../config.js'
 import { describeSeatCount, summarizeSeats } from '../lib/booking.js'
 import { createRequestId } from '../lib/id.js'
 import { formatDateTimeWithZone } from '../lib/time.js'
-import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
+import { ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
 import { SeatLegend, SeatMap } from '../components/SeatMap.jsx'
 import styles from './pages.module.css'
@@ -165,13 +165,13 @@ export default function SeatMapPage() {
 
   return (
     <div className="cs-page">
-      <div className="cs-stack" style={{ '--stack-gap': '0.5rem' }}>
+      <div className={styles.bookingHead}>
         <Link to={backTo} className={styles.backLink}>
           ← {theatreSlug ? 'Back to shows' : 'All theatres'}
         </Link>
         <p className="cs-eyebrow">{show.theatre_name}</p>
         <h1>{show.movie_title}</h1>
-        <p className="cs-muted">{formatDateTimeWithZone(show.starts_at)}</p>
+        <p className={styles.dateTag}>{formatDateTimeWithZone(show.starts_at)}</p>
       </div>
 
       <div className={styles.noticeStack}>
@@ -215,7 +215,6 @@ export default function SeatMapPage() {
         <section className="cs-card" aria-labelledby="seat-map-title">
           <div className={styles.sectionHead}>
             <h2 id="seat-map-title">Choose your seats</h2>
-            <SeatLegend />
           </div>
           <p className={styles.seatHint}>Scroll sideways to see every seat in the row.</p>
           <SeatMap
@@ -225,6 +224,7 @@ export default function SeatMapPage() {
             disabled={!isBookable || checking}
             label={`${show.movie_title} seat map`}
           />
+          <SeatLegend />
         </section>
 
         <aside className={styles.sidebar}>
@@ -261,11 +261,11 @@ export default function SeatMapPage() {
 
             {limitNotice ? <p className="cs-field__error">{limitNotice}</p> : null}
 
-            <p className="cs-text-sm cs-muted">
-              {selectedSeats.length > 0
-                ? `${describeSeatCount(selectedSeats.length)} · ${summarizeSeats(selectedSeats)}`
-                : 'No seats selected yet.'}
-            </p>
+            <dl className={styles.ticketDetails}>
+              <dt>Film</dt><dd>{show.movie_title}</dd>
+              <dt>Theatre</dt><dd>{show.theatre_name}</dd>
+              <dt>Showtime</dt><dd>{formatDateTimeWithZone(show.starts_at)}</dd>
+            </dl>
 
             <button
               type="button"
@@ -297,22 +297,10 @@ export default function SeatMapPage() {
 
             <hr className="cs-divider" />
             <p className="cs-text-sm cs-muted">
-              Seats are only reserved after a hold succeeds. Holds last five minutes; the countdown
-              on the next screen uses the cinema&apos;s clock.
+              Confirm your seats within five minutes of placing a hold.
             </p>
           </div>
 
-          <div className="cs-card cs-card--flat">
-            <h3>Show details</h3>
-            <dl className="cs-details" style={{ marginTop: '0.6rem' }}>
-              <dt>Theatre</dt>
-              <dd>{show.theatre_name}</dd>
-              <dt>Starts</dt>
-              <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
-              <dt>Booking</dt>
-              <dd>{isBookable ? 'Open' : 'Closed'}</dd>
-            </dl>
-          </div>
         </aside>
       </div>
     </div>

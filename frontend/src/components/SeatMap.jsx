@@ -19,7 +19,7 @@ function rowLabel(row) {
  * arrows move within the grid, Home/End jump within a row, and Space/Enter
  * toggles an available seat (button semantics).
  */
-export function SeatMap({ seats, selectedIds, onToggle, disabled = false, label = 'Seat map' }) {
+export function SeatMap({ seats, selectedIds, onToggle, disabled = false, readOnly = false, label = 'Seat map' }) {
   const ordered = useMemo(
     () => [...seats].sort((a, b) => a.row - b.row || a.column - b.column),
     [seats],
@@ -96,16 +96,16 @@ export function SeatMap({ seats, selectedIds, onToggle, disabled = false, label 
 
   return (
     <div className={styles.wrap}>
-      <p className="cs-visually-hidden" id="seat-map-help">
+      {!readOnly && <p className="cs-visually-hidden" id="seat-map-help">
         Use the arrow keys to move between seats. Press Home or End to jump within a row. Press
         Space or Enter to select or deselect an available seat. Unavailable seats are announced
         and cannot be selected.
-      </p>
+      </p>}
       <div className={styles.screen} aria-hidden="true">
         <span>Screen</span>
       </div>
-      <div className={styles.scroller}>
-        <div className={styles.grid} role="group" aria-label={label} aria-describedby="seat-map-help">
+      <div className={styles.scroller} tabIndex={readOnly ? 0 : undefined} role={readOnly ? "region" : undefined} aria-label={readOnly ? label : undefined}>
+        <div className={styles.grid} role="group" aria-label={label} aria-describedby={readOnly ? undefined : "seat-map-help"}>
           <div className={styles.headerRow} aria-hidden="true">
             <span className={styles.corner} />
             {Array.from({ length: columnCount }, (_, index) => {
@@ -129,10 +129,16 @@ export function SeatMap({ seats, selectedIds, onToggle, disabled = false, label 
                 {rowLabel(row)}
               </span>
               {rowSeats.map((seat) => {
-                const selected = selectedIds.has(seat.id)
+                const selected = !readOnly && selectedIds.has(seat.id)
                 const unavailable = seat.status !== 'available'
                 const stateLabel = selected ? 'selected' : STATUS_LABEL[seat.status] ?? seat.status
                 const statusClass = selected ? styles.selected : styles[seat.status] ?? ''
+                const name = `Seat ${seat.label}, ${stateLabel}`
+                const className = `${styles.seat} ${statusClass} ${seat.column > 1 && (seat.column - 1) % 4 === 0 ? styles.aisle : ''}`
+                const content = <span className={styles.cushion}>{seat.column}</span>
+                if (readOnly) {
+                  return <span key={seat.id} role="img" aria-label={name} className={className}>{content}</span>
+                }
                 return (
                   <button
                     key={seat.id}
@@ -141,19 +147,17 @@ export function SeatMap({ seats, selectedIds, onToggle, disabled = false, label 
                       else seatRefs.current.delete(seat.id)
                     }}
                     type="button"
-                    className={`${styles.seat} ${statusClass} ${
-                      seat.column > 1 && (seat.column - 1) % 4 === 0 ? styles.aisle : ''
-                    }`}
+                    className={className}
                     aria-pressed={selected}
                     aria-disabled={unavailable || disabled || undefined}
-                    aria-label={`Seat ${seat.label}, ${stateLabel}`}
+                    aria-label={name}
                     tabIndex={seat.id === focusedId ? 0 : -1}
                     data-seat-id={seat.id}
                     onClick={() => handleActivate(seat)}
                     onFocus={() => setFocusedId(seat.id)}
                     onKeyDown={(event) => handleKeyDown(event, seat)}
                   >
-                    {seat.column}
+                    {content}
                   </button>
                 )
               })}
@@ -165,17 +169,17 @@ export function SeatMap({ seats, selectedIds, onToggle, disabled = false, label 
   )
 }
 
-export function SeatLegend() {
+export function SeatLegend({ readOnly = false }) {
   return (
     <ul className={styles.legend} aria-label="Seat legend">
       <li>
         <span className={`${styles.swatch} ${styles.available}`} aria-hidden="true" />
         Available
       </li>
-      <li>
+      {!readOnly && <li>
         <span className={`${styles.swatch} ${styles.selected}`} aria-hidden="true" />
         Selected
-      </li>
+      </li>}
       <li>
         <span className={`${styles.swatch} ${styles.held}`} aria-hidden="true" />
         On hold
