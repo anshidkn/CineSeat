@@ -5,7 +5,9 @@ import { useDocumentTitle } from '../app/useDocumentTitle.js'
 import { useResource } from '../app/useResource.js'
 import { ApiError } from '../api/client.js'
 import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
-import { formatDateTimeWithZone } from '../lib/time.js'
+import { TheatrePhoto } from '../components/TheatrePhoto.jsx'
+import { CinemaIcon } from '../components/CinemaIcon.jsx'
+import { formatDate, formatTime } from '../lib/time.js'
 import styles from './pages.module.css'
 
 export default function TheatreShowsPage() {
@@ -29,15 +31,17 @@ export default function TheatreShowsPage() {
 
   return (
     <div className="cs-page">
-      <div className="cs-stack" style={{ '--stack-gap': '0.5rem' }}>
+      <div className={styles.venueHeader}>
+        <div className={styles.venueIntro}>
         <Link to="/" className={styles.backLink}>
           ← All theatres
         </Link>
         <h1>{data?.theatre.name ?? 'Shows'}</h1>
         <p className="cs-lede">
-          Choose a showtime. Seats open five minutes or more before the start time and are held for
-          five minutes while you confirm.
+          Choose a showtime to see available seats.
         </p>
+        </div>
+        {data && <TheatrePhoto slug={data.theatre.slug} className={styles.venueHeaderPhoto} />}
       </div>
 
       {status === 'loading' && !data ? (
@@ -76,8 +80,8 @@ export default function TheatreShowsPage() {
                   </div>
                   <h3 className={styles.showTitle}>{show.movie_title}</h3>
                   <div className={styles.showMeta}>
-                    <span>{formatDateTimeWithZone(show.starts_at)}</span>
-                    <span>{show.theatre_name}</span>
+                    <span>{formatDate(show.starts_at)}</span>
+                    {!show.is_bookable && <span>{formatTime(show.starts_at)} IST</span>}
                   </div>
                 </div>
                 <div className={styles.showActions}>
@@ -85,10 +89,11 @@ export default function TheatreShowsPage() {
                     <Link
                       to={`/shows/${show.id}`}
                       state={{ theatreSlug: data.theatre.slug }}
-                      className="cs-button cs-button--primary cs-button--sm"
+                      className={styles.timePill}
                       aria-label={`Choose seats for ${show.movie_title}`}
                     >
-                      Choose seats
+                      <CinemaIcon name="clock" size={16} /> {formatTime(show.starts_at)} IST
+                      <CinemaIcon name="arrow" size={15} />
                     </Link>
                   ) : (
                     <span className="cs-muted cs-text-sm">
