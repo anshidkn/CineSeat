@@ -1,41 +1,41 @@
-import { useEffect, useState } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 
-const serviceMessages = {
-  checking: 'Checking service connection…',
-  ready: 'Connected to the booking service.',
-  unavailable: 'The booking service is unavailable. Refresh the page to retry.',
+import { api } from './api/index.js'
+import { ApiProvider } from './app/ApiContext.jsx'
+import { AdminLayout, Layout } from './components/Layout.jsx'
+import AdminPage from './pages/AdminPage.jsx'
+import BookingPage from './pages/BookingPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import LookupPage from './pages/LookupPage.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
+import SeatMapPage from './pages/SeatMapPage.jsx'
+import TheatreShowsPage from './pages/TheatreShowsPage.jsx'
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="theatres/:slug" element={<TheatreShowsPage />} />
+        <Route path="shows/:showId" element={<SeatMapPage />} />
+        <Route path="bookings/:reference" element={<BookingPage />} />
+        <Route path="lookup" element={<LookupPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+      <Route path="admin" element={<AdminLayout />}>
+        <Route index element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
 }
 
 export default function App() {
-  const [service, setService] = useState('checking')
-
-  useEffect(() => {
-    let active = true
-
-    async function checkService() {
-      try {
-        const response = await fetch('/api/health/', { cache: 'no-store' })
-        const health = response.ok ? await response.json() : null
-        if (active) {
-          setService(health?.database === 'ok' ? 'ready' : 'unavailable')
-        }
-      } catch {
-        if (active) {
-          setService('unavailable')
-        }
-      }
-    }
-
-    checkService()
-    return () => {
-      active = false
-    }
-  }, [])
-
   return (
-    <main className="welcome">
-      <h1>CineSeat</h1>
-      <p role="status">{serviceMessages[service]}</p>
-    </main>
+    <ApiProvider api={api}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </ApiProvider>
   )
 }
