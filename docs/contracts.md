@@ -29,25 +29,27 @@ The single current pointer on a unique inventory row is the live allocation. His
 
 ## HTTP contract
 
-Use JSON under `/api/`. Times are ISO 8601 with an offset. Booking responses carry `reference`, `status`, show summary, seat IDs and labels, and relevant timestamps. Seat IDs submitted by the customer refer to **ShowSeat IDs**. Customer names, phone numbers, and other bookings' references stay out of public seat maps.
+Use JSON under `/api/`. Times are ISO 8601 with an offset. The UI presents show times in `Asia/Kolkata`. A show summary has `id`, `theatre_id`, `theatre_name`, `movie_title`, `starts_at`, and `is_bookable`. Booking responses have `reference`, `status`, `show` (a show summary), `seats` (objects with `id` and `label`), `expires_at`, `server_time`, `confirmed_at`, and `cancelled_at`. The two transition timestamps are nullable. Seat IDs submitted by the customer refer to **ShowSeat IDs**. Customer names and phone numbers are omitted from public booking responses.
 
 | Method and path | Request | Success |
 |---|---|---|
 | `GET /api/health/` | Empty | Implemented. `200` with `{"status":"ok","database":"ok"}` or `503` with both fields set to `"unavailable"`. |
 | `GET /api/theatres/` | Empty | `200` with `theatres`, each with `id`, `slug`, and `name`. |
-| `GET /api/theatres/{id}/shows/` | Empty | `200` with `shows`, each with `id`, `movie_title`, `starts_at`, and `is_bookable`. |
+| `GET /api/theatres/{id}/shows/` | Empty | `200` with `shows` containing show summaries. |
 | `GET /api/shows/{id}/seats/` | Empty | `200` with `show_id`, `server_time`, `is_bookable`, and `seats`. Each seat has `id`, `label`, `row`, `column`, and `status` of `available`, `held`, or `booked`. |
 | `POST /api/shows/{id}/holds/` | `{"seat_ids":[10,11],"request_id":"<client UUID>"}` | `201` with a held booking and `expires_at` and `server_time`, or `200` for a replay. |
 | `GET /api/bookings/{reference}/` | Empty | `200` with the current booking, including effective expiry. |
 | `POST /api/bookings/{reference}/confirm/` | `{"name":"Asha Rao","phone":"+919876543210"}` | `200` with the confirmed booking. |
 | `POST /api/bookings/lookup/` | `{"phone":"+919876543210"}` | `200` with `bookings`, including an empty list for an unmatched number. |
-| `POST /api/bookings/{reference}/cancel/` | Empty object for a live hold. Phone for confirmed booking cancellation under the proposed phone-based policy. | `200` with the cancelled booking. |
-| `GET /api/operator/shows/` | Empty | `200` with upcoming shows for the React operator panel. |
-| `POST /api/operator/shows/` | `{"theatre_id":1,"movie_title":"Example Film","starts_at":"2026-12-06T18:30:00+05:30"}` | `201` with the show after its inventory commits. |
+| `POST /api/bookings/{reference}/cancel/` | Empty object for a live hold. `{"phone":"+919876543210"}` for confirmed booking cancellation. | `200` with the cancelled booking. |
+| `GET /api/operator/shows/` | Empty | `200` with `shows` containing upcoming show summaries for the React operator panel. |
+| `POST /api/operator/shows/` | `{"theatre_id":1,"movie_title":"Example Film","starts_at":"2026-12-06T18:30:00+05:30"}` | `201` with the show summary after its inventory commits. |
 
 Use `400` for invalid fields or seat IDs, `404` for missing resources, `409` for allocation or state conflicts, `410` when the action requires a live hold and it has expired, and `503` for transient database or lock failures. Return a machine-readable `code` and readable `message`, plus `seat_ids` on allocation conflicts. Never return a partial success for a multi-seat write.
 
-The React operator panel gets its own route under `/admin/`. The local demo uses loopback and no customer accounts. Operator mutation access and the CSRF policy need to be implemented before exposing that endpoint. Other pending rules are local phone parsing, cancellation proof, seat limit, showtime cutoffs and whether a runtime is needed to reject overlapping shows. Phone-only lookup and cancellation allow anyone who knows a number to act on those bookings. These decisions can be made while the two apps are built against the contract.
+The React operator panel at `/admin/` and its GET and POST API endpoints are intentionally open for the local assignment. Keep the published services on loopback. Anyone with access to those endpoints can schedule shows. Phone lookup reports confirmed bookings and cancelled booking history, newest first. Anyone who knows the phone number can look up those bookings and cancel eligible ones.
+
+The implementation accepts 1–8 distinct seats, including non-adjacent seats, and cancels the whole booking at once. A new five-minute hold requires at least five minutes until showtime. Confirmation must arrive before expiry and confirmed bookings can be cancelled before showtime. A fresh hold uses a new request ID. The server normalizes plain ten-digit India phone numbers with `+91` and also accepts explicit international numbers. The schedule rejects duplicate start times in the same theatre. Show durations and overlapping intervals are outside the current schema.
 
 ## Parallel implementation
 

@@ -18,6 +18,10 @@ Defaults work without an environment file. Copy `.env.example` to `.env` to chan
 
 The React page displays **Connected to the booking service** when the proxied API confirms PostgreSQL is reachable. The future React operator panel and booking features are described in [the implementation contract](docs/contracts.md).
 
+## Local assignment access
+
+The assignment intentionally leaves the React operator page and show-creation API open. Anyone who can reach the operator endpoints can create a show. Phone lookup and cancellation use the phone number rather than identity verification. Keep the application's published Compose ports on loopback.
+
 ## Inspect and verify
 
 In a second terminal, run the following.
