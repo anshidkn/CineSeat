@@ -1,0 +1,11 @@
+{
+  "name": "cineseat-live-qa",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node live-qa.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
