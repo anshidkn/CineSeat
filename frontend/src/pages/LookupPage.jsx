@@ -1,0 +1,179 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { useApi } from '../app/ApiContext.jsx'
+import { useDocumentTitle } from '../app/useDocumentTitle.js'
+import { bookingStatusLabel, summarizeSeats } from '../lib/booking.js'
+import { normalizePhone } from '../lib/phone.js'
+import { formatDateTimeWithZone } from '../lib/time.js'
+import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
+import styles from './pages.module.css'
+
+export default function LookupPage() {
+  useDocumentTitle('Find a booking')
+  const api = useApi()
+
+  const [phone, setPhone] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [status, setStatus] = useState('idle')
+  const [results, setResults] = useState([])
+  const [error, setError] = useState(null)
+  const [submittedPhone, setSubmittedPhone] = useState('')
+
+  async function runLookup(normalized) {
+    setStatus('loading')
+    setError(null)
+    setSubmittedPhone(normalized)
+    try {
+      const bookings = await api.lookupBookings(normalized)
+      setResults(bookings)
+      setStatus('ready')
+    } catch (caught) {
+      setError(caught)
+      setStatus('error')
+    }
+  }
+
+  function onSubmit(event) {
+    event.preventDefault()
+    const normalized = normalizePhone(phone)
+    if (!normalized) {
+      setFieldError('Enter a valid phone number. Ten-digit Indian numbers are accepted.')
+      return
+    }
+    setFieldError('')
+    runLookup(normalized)
+  }
+
+  return (
+    <div className="cs-page">
+      <div className="cs-stack" style={{ '--stack-gap': '0.5rem' }}>
+        <p className="cs-eyebrow">Bookings</p>
+        <h1>Find a booking</h1>
+        <p className="cs-lede">
+          Enter the phone number used at confirmation. We list confirmed bookings and any cancelled
+          history, newest first. Live holds are not shown here.
+        </p>
+      </div>
+
+      <section className="cs-card" aria-labelledby="lookup-heading">
+        <h2 id="lookup-heading" className="cs-visually-hidden">
+          Look up by phone
+        </h2>
+        <form className={styles.lookupForm} onSubmit={onSubmit} noValidate>
+          <div className={`cs-field ${styles.lookupField}`}>
+            <label className="cs-field__label" htmlFor="lookup-phone">
+              Phone number
+            </label>
+            <input
+              id="lookup-phone"
+              className="cs-input"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="98765 43210"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              aria-invalid={fieldError ? 'true' : undefined}
+              aria-describedby={fieldError ? 'lookup-phone-error lookup-phone-help' : 'lookup-phone-help'}
+            />
+            <p className="cs-field__help" id="lookup-phone-help">
+              Plain ten-digit Indian numbers are accepted as +91. Include a country code for other
+              numbers.
+            </p>
+            {fieldError ? (
+              <p className="cs-field__error" id="lookup-phone-error">
+                {fieldError}
+              </p>
+            ) : null}
+          </div>
+          <button
+            type="submit"
+            className="cs-button cs-button--primary"
+            disabled={status === 'loading'}
+          >
+            {status === 'loading' ? 'Searching…' : 'Find bookings'}
+          </button>
+        </form>
+      </section>
+
+      <section aria-labelledby="results-heading">
+        <div className={styles.sectionHead}>
+          <h2 id="results-heading">Results</h2>
+          {status === 'ready' ? (
+            <p className="cs-muted cs-text-sm" role="status" aria-live="polite">
+              {results.length === 0
+                ? 'No bookings found'
+                : `${results.length} booking${results.length === 1 ? '' : 's'} found`}
+            </p>
+          ) : null}
+        </div>
+
+        {status === 'idle' ? (
+          <EmptyState title="Search with your phone number">
+            <p>Results appear here after you search. Your number is never shown in the results.</p>
+          </EmptyState>
+        ) : null}
+
+        {status === 'loading' ? <LoadingState label="Looking up bookings…" /> : null}
+
+        {status === 'error' ? (
+          <ErrorState
+            title="Could not look up bookings"
+            error={error}
+            onRetry={() => runLookup(submittedPhone)}
+          />
+        ) : null}
+
+        {status === 'ready' && results.length === 0 ? (
+          <EmptyState title="No bookings for that number">
+            <p>
+              Check the number used at confirmation. If you held seats but never confirmed, the hold
+              will not appear here.
+            </p>
+          </EmptyState>
+        ) : null}
+
+        {status === 'ready' && results.length > 0 ? (
+          <ul className={styles.resultList} aria-label="Booking results">
+            {results.map((booking) => (
+              <li key={booking.reference} className={`cs-card ${styles.resultCard}`}>
+                <div className={styles.resultHead}>
+                  <div className="cs-cluster">
+                    <span className={`cs-badge cs-badge--${booking.status}`}>
+                      {bookingStatusLabel(booking.status)}
+                    </span>
+                    <span className={styles.reference}>{booking.reference}</span>
+                  </div>
+                  <Link
+                    to={`/bookings/${encodeURIComponent(booking.reference)}`}
+                    className="cs-button cs-button--secondary cs-button--sm"
+                    aria-label={`View booking ${booking.reference}`}
+                  >
+                    View booking
+                  </Link>
+                </div>
+                <h3 className={styles.showTitle}>{booking.show.movie_title}</h3>
+                <div className={styles.showMeta}>
+                  <span>{booking.show.theatre_name}</span>
+                  <span>{formatDateTimeWithZone(booking.show.starts_at)}</span>
+                  <span>{summarizeSeats(booking.seats)}</span>
+                </div>
+                {booking.cancelled_at ? (
+                  <p className="cs-text-sm cs-muted">
+                    Cancelled {formatDateTimeWithZone(booking.cancelled_at)}
+                  </p>
+                ) : booking.confirmed_at ? (
+                  <p className="cs-text-sm cs-muted">
+                    Confirmed {formatDateTimeWithZone(booking.confirmed_at)}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+    </div>
+  )
+}
