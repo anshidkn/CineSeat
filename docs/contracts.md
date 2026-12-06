@@ -1,6 +1,6 @@
 # CineSeat database and API contract
 
-This contract describes the next implementation milestone. The foundation implements the readiness API and registers the two domain apps.
+This contract describes the current Django domain apps, booking transactions, and React-facing API.
 
 ## Database ownership
 

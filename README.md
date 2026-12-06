@@ -13,7 +13,7 @@ docker compose up --build
 Defaults work without an environment file. Copy `.env.example` to `.env` to change the published ports, timezone, or local database settings. The defaults and development servers are intended for local use.
 
 - Customer site at http://127.0.0.1:5173/
-- Booking lookup at http://127.0.0.1:5173/bookings
+- Booking lookup at http://127.0.0.1:5173/lookup
 - React operator panel at http://127.0.0.1:5173/admin/
 - Django readiness at http://127.0.0.1:8000/api/health/
 - Readiness through the frontend proxy at http://127.0.0.1:5173/api/health/
@@ -42,6 +42,6 @@ docker compose exec frontend npm run build
 
 ## Try a small change
 
-Start with `frontend/src/App.jsx` for routes and `frontend/src/styles.css` for styling. Run `docker compose up --build -d frontend` after a frontend edit and refresh the browser. To change the host port, set `FRONTEND_PORT` in `.env` and reopen the site at the new port. The Vite port inside the container stays at 5173.
+Start with `frontend/src/App.jsx` for routes and `frontend/src/styles/tokens.css` for colours, typography, and spacing. Run `docker compose up --build -d frontend` after a frontend edit and refresh the browser. To change the host port, set `FRONTEND_PORT` in `.env` and reopen the site at the new port. The Vite port inside the container stays at 5173.
 
 For booking changes, trace `backend/config/urls.py` to the API and then to `backend/bookings/services.py`. Check the booking response and its `code` in the browser's Network panel when checkout fails. The database clock decides whether a hold is live. A displayed countdown is an estimate from the server's timestamp and deadline. See the [database and API contract](docs/contracts.md) for model fields, lock ordering, and endpoint payloads.
