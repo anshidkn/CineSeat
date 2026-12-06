@@ -35,7 +35,6 @@ export default function HomePage() {
         <ul className={styles.heroPills} aria-label="Booking rules">
           <li className={styles.heroPill}>Up to 8 seats per booking</li>
           <li className={styles.heroPill}>Holds last 5 minutes</li>
-          <li className={styles.heroPill}>Pay at the cinema</li>
         </ul>
       </section>
 
