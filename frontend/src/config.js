@@ -15,5 +15,11 @@ export const MIN_LEAD_MS = MIN_LEAD_MINUTES * 60 * 1000
 /** Distinct seats allowed in one booking. */
 export const MAX_SEATS_PER_BOOKING = 8
 
-/** Set VITE_API_MODE=live to talk to the Django API instead of fixtures. */
-export const API_MODE = import.meta.env?.VITE_API_MODE === 'live' ? 'live' : 'fixtures'
+/**
+ * The live Django API behind the Vite `/api` proxy is the default, so Compose
+ * and plain `npm run dev` exercise real bookings. Opt into fixtures only for
+ * frontend-only work with an explicit `VITE_API_MODE=fixtures`; tests inject
+ * their own fixture API instead of relying on this flag.
+ */
+const requestedApiMode = (import.meta.env?.VITE_API_MODE ?? '').trim().toLowerCase()
+export const API_MODE = requestedApiMode === 'fixtures' ? 'fixtures' : 'live'

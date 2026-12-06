@@ -65,14 +65,11 @@ describe('customer booking flow', () => {
 
     expect(await screen.findByText('Some seats were taken first')).toBeInTheDocument()
     expect(await screen.findByText(/A2 is still selected/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Seat A1, on hold' })).toBeInTheDocument()
 
     const selection = screen.getByRole('list', { name: 'Selected seats' })
     expect(within(selection).queryByText('A1')).not.toBeInTheDocument()
     expect(within(selection).getByText('A2')).toBeInTheDocument()
-
-    expect(
-      await screen.findByRole('button', { name: 'Seat A1, on hold' }),
-    ).toBeInTheDocument()
 
     const firstAttempt = holdSpy.mock.calls[0][1]
     await user.click(screen.getByRole('button', { name: /Hold 1 seat for 5 minutes/i }))

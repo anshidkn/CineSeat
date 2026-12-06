@@ -3,7 +3,8 @@ import { createHttpApi } from './client.js'
 import { createFixtureApi } from './fixtures.js'
 
 /**
- * Fixtures are the default so the whole flow runs without the Django service.
- * Set VITE_API_MODE=live to use the real API through the Vite /api proxy.
+ * The live Django API is the default and is reached through the Vite `/api`
+ * proxy. Set `VITE_API_MODE=fixtures` only for frontend-only development;
+ * automated tests inject a fixture API through `ApiProvider` instead.
  */
-export const api = API_MODE === 'live' ? createHttpApi() : createFixtureApi()
+export const api = API_MODE === 'fixtures' ? createFixtureApi() : createHttpApi()
