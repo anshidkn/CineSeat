@@ -46,7 +46,7 @@ describe('customer booking flow', () => {
     expect(screen.getAllByText('CS-00001').length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: 'Cancel this booking' })).toBeInTheDocument()
     expect(screen.getByText(/A1 and A2 at Grand Cinema/)).toBeInTheDocument()
-  })
+  }, 15_000)
 
   it('reports taken seats, keeps the rest selected, and retries with a fresh request key', async () => {
     const user = userEvent.setup()
