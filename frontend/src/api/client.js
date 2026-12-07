@@ -152,6 +152,8 @@ export function createHttpApi({ baseUrl = '/api', fetchImpl = globalThis.fetch }
         }
       }
 
+      // Any failed theatre list leaves the search incomplete, so prefer the
+      // most actionable failure instead of falsely claiming the show is absent.
       if (failures.length > 0) {
         throw (
           failures.find((error) => error?.isTransient) ??
