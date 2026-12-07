@@ -42,8 +42,8 @@ describe('fixture catalogue', () => {
   it('lists theatres with public fields only', async () => {
     const theatres = await api.listTheatres()
     expect(theatres).toEqual([
-      { id: 1, slug: 'grand', name: 'Grand Cinema' },
-      { id: 2, slug: 'riverside', name: 'Riverside' },
+      { id: 1, slug: 'grand', name: 'Grand Cinema', image_url: null },
+      { id: 2, slug: 'riverside', name: 'Riverside', image_url: null },
     ])
     expect(theatres[0]).not.toHaveProperty('layout')
   })
@@ -56,9 +56,14 @@ describe('fixture catalogue', () => {
       theatre_id: 1,
       theatre_name: 'Grand Cinema',
       movie_title: 'Film A',
+      movie_id: 1,
+      poster_url: null,
+      banner_url: null,
+      theatre_image_url: null,
       starts_at: at(2 * HOUR),
       is_bookable: true,
     })
+    expect(shows[1].movie_id).toBe(2)
   })
 
   it('404s an unknown theatre or show', async () => {

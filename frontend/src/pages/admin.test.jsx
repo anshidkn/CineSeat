@@ -29,7 +29,7 @@ describe('operator panel', () => {
     await user.click(screen.getByRole('button', { name: 'Create show' }))
 
     expect(await screen.findByText('Show created')).toBeInTheDocument()
-    expect(screen.getByRole('cell', { name: 'New Film' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: /New Film/ })).toBeInTheDocument()
     expect(title).toHaveValue('')
     expect(start).toHaveValue('')
 

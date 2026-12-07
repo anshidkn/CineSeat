@@ -107,7 +107,35 @@ export function createFixtureApi(options = {}) {
   const bookings = new Map()
   const requestIndex = new Map()
   const allocation = new Map()
+  const movies = new Map()
+  let movieCounter = 0
   let referenceCounter = 0
+
+  // Mirrors the backend Movie.title_key: one shared record per normalized title.
+  function movieKey(title) {
+    return String(title).trim().toLowerCase().replace(/\s+/g, ' ')
+  }
+
+  function movieFor(title) {
+    const key = movieKey(title)
+    let movie = movies.get(key)
+    if (!movie) {
+      movieCounter += 1
+      movie = { id: movieCounter, titleKey: key, posterUrl: null, bannerUrl: null }
+      movies.set(key, movie)
+    }
+    return movie
+  }
+
+  function partOf(form, field) {
+    if (typeof form?.get !== 'function') return null
+    const value = form.get(field)
+    return value && typeof value !== 'string' ? value : null
+  }
+
+  function artworkResponse(movie) {
+    return { id: movie.id, poster_url: movie.posterUrl, banner_url: movie.bannerUrl }
+  }
 
   function tick() {
     if (latencyMs <= 0) return Promise.resolve()
@@ -228,11 +256,16 @@ export function createFixtureApi(options = {}) {
 
   function showSummary(show, at) {
     const theatre = theatreById.get(show.theatre_id)
+    const movie = movieFor(show.movie_title)
     return {
       id: show.id,
       theatre_id: show.theatre_id,
       theatre_name: theatre?.name ?? '',
       movie_title: show.movie_title,
+      movie_id: movie.id,
+      poster_url: movie.posterUrl,
+      banner_url: movie.bannerUrl,
+      theatre_image_url: theatre?.image_url ?? null,
       starts_at: show.starts_at,
       is_bookable: isBookable(show, at),
     }
@@ -296,7 +329,7 @@ export function createFixtureApi(options = {}) {
       await tick()
       consumeFault('theatres')
       return theatres
-        .map(({ id, slug, name }) => ({ id, slug, name }))
+        .map(({ id, slug, name, image_url }) => ({ id, slug, name, image_url: image_url ?? null }))
         .sort((a, b) => a.id - b.id)
     },
 
@@ -546,6 +579,7 @@ export function createFixtureApi(options = {}) {
       }
 
       const nextId = shows.reduce((max, show) => Math.max(max, show.id), 0) + 1
+      const movie = movieFor(title)
       const show = {
         id: nextId,
         theatre_id: theatre.id,
@@ -556,6 +590,37 @@ export function createFixtureApi(options = {}) {
       showById.set(show.id, show)
       generateSeats(show)
       return showSummary(show, at)
+    },
+
+    async saveMovieArtwork(movieId, form) {
+      await tick()
+      consumeFault('artwork')
+      const movie = [...movies.values()].find((item) => item.id === Number(movieId))
+      if (!movie) fail(404, 'movie_not_found', 'Movie not found.')
+      const poster = partOf(form, 'poster')
+      const banner = partOf(form, 'banner')
+      if (!poster && !banner) {
+        fail(400, 'invalid_artwork', 'Attach a poster or banner image.')
+      }
+      if (poster) movie.posterUrl = `/media/artwork/movie/${movie.id}/poster/fixture-${movie.id}.png`
+      if (banner) movie.bannerUrl = `/media/artwork/movie/${movie.id}/banner/fixture-${movie.id}.png`
+      return artworkResponse(movie)
+    },
+
+    async saveTheatreArtwork(theatreId, form) {
+      await tick()
+      consumeFault('artwork')
+      const theatre = theatreById.get(Number(theatreId))
+      if (!theatre) fail(404, 'theatre_not_found', 'Theatre not found.')
+      const image = partOf(form, 'image')
+      if (!image) fail(400, 'invalid_artwork', 'Attach a theatre image.')
+      theatre.image_url = `/media/artwork/theatre/${theatre.id}/image/fixture-${theatre.id}.png`
+      return {
+        id: theatre.id,
+        slug: theatre.slug,
+        name: theatre.name,
+        image_url: theatre.image_url,
+      }
     },
   }
 }
