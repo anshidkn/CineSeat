@@ -7,7 +7,7 @@ import { useResource } from '../app/useResource.js'
 import { MAX_SEATS_PER_BOOKING } from '../config.js'
 import { describeSeatCount, summarizeSeats } from '../lib/booking.js'
 import { createRequestId } from '../lib/id.js'
-import { formatDateTimeWithZone } from '../lib/time.js'
+import { formatDate, formatDateTimeWithZone, formatTime } from '../lib/time.js'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
@@ -27,6 +27,7 @@ export default function SeatMapPage() {
   const [notice, setNotice] = useState(null)
   const [limitNotice, setLimitNotice] = useState('')
   const [checking, setChecking] = useState(false)
+  const [otherShowtimes, setOtherShowtimes] = useState([])
   const attemptRef = useRef(null)
 
   const { status, data, error, retry, refreshing } = useResource(async () => {
@@ -35,6 +36,30 @@ export default function SeatMapPage() {
   }, [api, showId])
 
   useDocumentTitle(data?.show?.movie_title ?? 'Choose seats')
+
+  // The theatre's other real showtimes for the same film, listed beside the
+  // seat map. Fetch failures are silent — the card simply omits the list.
+  useEffect(() => {
+    const show = data?.show
+    if (!show?.theatre_id) return undefined
+    let cancelled = false
+    api
+      .listShows(show.theatre_id)
+      .then((shows) => {
+        if (cancelled) return
+        setOtherShowtimes(
+          (Array.isArray(shows) ? shows : [])
+            .filter((candidate) => candidate.movie_title === show.movie_title)
+            .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at))),
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setOtherShowtimes([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [api, data?.show?.theatre_id, data?.show?.id, data?.show?.movie_title])
 
   const seats = data?.map?.seats
   const seatById = useMemo(() => new Map((seats ?? []).map((seat) => [seat.id, seat])), [seats])
@@ -167,23 +192,15 @@ export default function SeatMapPage() {
 
   return (
     <div className="cs-page">
-      <div className={styles.bookingHead}>
-        <div className="cs-stack" style={{ '--stack-gap': '0.3rem' }}>
-          <Link to={backTo} className={styles.backLink}>
-            ← {theatreSlug ? 'Back to shows' : 'All theatres'}
-          </Link>
-          <p className="cs-eyebrow">{show.theatre_name}</p>
-          <h1>{show.movie_title}</h1>
-        </div>
-        <div className={styles.showContextChips}>
-          <span className={styles.dateTag}>
-            <CinemaIcon name="clock" size={14} />
-            {formatDateTimeWithZone(show.starts_at)}
-          </span>
-          <span className={`cs-badge ${isBookable ? 'cs-badge--bookable' : 'cs-badge--closed'}`}>
-            {isBookable ? `${availableCount} of ${map.seats.length} open` : 'Booking closed'}
-          </span>
-        </div>
+      <div className={styles.pageBand}>
+        <p className={styles.crumbs}>
+          <Link to="/">Home</Link> / <Link to={backTo}>{show.theatre_name}</Link>
+        </p>
+        <h1>Choose your seats</h1>
+        <p className={styles.bandLede}>
+          {show.movie_title} · {formatDateTimeWithZone(show.starts_at)} — hold seats free for
+          five minutes while you confirm.
+        </p>
       </div>
 
       <div className={styles.noticeStack}>
@@ -221,50 +238,143 @@ export default function SeatMapPage() {
       </div>
 
       <div
-        className={styles.seatLayout}
+        className={styles.workspace}
         aria-busy={refreshing || checking ? 'true' : 'false'}
       >
-        <section className={`cs-card ${styles.seatCard}`} aria-labelledby="seat-map-title">
-          <div className={styles.sectionHead}>
-            <h2 id="seat-map-title">Choose your seats</h2>
-            <span className="cs-muted cs-text-sm">
-              Up to {MAX_SEATS} seats per hold
-            </span>
+        <section className={styles.contextCol} aria-labelledby="show-context-heading">
+          <div className={`cs-card ${styles.contextCard}`}>
+            <Link to={backTo} className={styles.contextBack}>
+              <span className={styles.contextBackIcon} aria-hidden="true">
+                <CinemaIcon name="arrow" size={15} />
+              </span>
+              {theatreSlug ? 'Back to showtimes' : 'All theatres'}
+            </Link>
+            <h2 id="show-context-heading" className={styles.contextTitle}>
+              {show.theatre_name}
+            </h2>
+            <dl className={styles.contextFacts}>
+              <div>
+                <dt>Film</dt>
+                <dd>{show.movie_title}</dd>
+              </div>
+              <div>
+                <dt>Showtime</dt>
+                <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
+              </div>
+            </dl>
+
+            {otherShowtimes.length > 0 ? (
+              <div className={styles.otherShowtimes}>
+                <p className={styles.otherTitle}>Showtimes for this film</p>
+                <ul className={styles.showtimeList}>
+                  {otherShowtimes.map((candidate) => {
+                    const timeLabel = `${formatTime(candidate.starts_at)} IST`
+                    if (candidate.id === show.id) {
+                      return (
+                        <li key={candidate.id}>
+                          <span className={`${styles.showtimePill} ${styles.showtimeCurrent}`}>
+                            <CinemaIcon name="check" size={13} />
+                            {timeLabel}
+                          </span>
+                        </li>
+                      )
+                    }
+                    if (candidate.is_bookable) {
+                      return (
+                        <li key={candidate.id}>
+                          <Link
+                            to={`/shows/${candidate.id}`}
+                            state={{ theatreSlug }}
+                            className={styles.showtimePill}
+                            aria-label={`Choose seats for ${formatDate(candidate.starts_at)} ${timeLabel}`}
+                          >
+                            {timeLabel}
+                          </Link>
+                        </li>
+                      )
+                    }
+                    return (
+                      <li key={candidate.id}>
+                        <span
+                          className={`${styles.showtimePill} ${styles.showtimeClosed}`}
+                          title="Holds close five minutes before showtime"
+                        >
+                          {timeLabel}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ) : null}
           </div>
-          <p className={styles.seatHint}>Scroll sideways to see every seat in the row.</p>
-          <SeatMap
-            seats={map.seats}
-            selectedIds={selected}
-            onToggle={handleToggle}
-            disabled={!isBookable || checking}
-            label={`${show.movie_title} seat map`}
-          />
-          <SeatLegend />
         </section>
 
-        <aside className={styles.sidebar}>
-          <div className={`cs-card ${styles.summaryCard}`}>
-            <div className="cs-cluster cs-cluster--between">
-              <h2 style={{ fontSize: '1.25rem' }}>Your selection</h2>
-              <span className="cs-badge cs-badge--bookable" aria-hidden="true">
-                {selectedSeats.length}/{MAX_SEATS}
+        <section className={styles.seatCol} aria-labelledby="seat-map-title">
+          <div className={`cs-card ${styles.seatCardV2}`}>
+            <div className={styles.seatCardHead}>
+              <h2 id="seat-map-title">Seat map</h2>
+              <span className={styles.seatCount}>
+                {availableCount} of {map.seats.length} open
               </span>
             </div>
+            <p className={styles.seatHint}>
+              Pick up to {MAX_SEATS} seats. Scroll sideways to see every seat in the row.
+            </p>
+            <SeatMap
+              seats={map.seats}
+              selectedIds={selected}
+              onToggle={handleToggle}
+              disabled={!isBookable || checking}
+              label={`${show.movie_title} seat map`}
+            />
+            <SeatLegend />
+          </div>
+        </section>
 
-            {selectedSeats.length === 0 ? (
-              <p className="cs-muted cs-text-sm">
-                Pick up to {MAX_SEATS} seats from the map. Unavailable seats are marked as on hold
-                or booked.
-              </p>
-            ) : (
-              <ul className={styles.selectionList} aria-label="Selected seats">
-                {selectedSeats.map((seat) => (
-                  <li key={seat.id} className={styles.selectionChip}>
-                    {seat.label}
-                  </li>
-                ))}
-              </ul>
-            )}
+        <aside className={styles.summaryCol} aria-labelledby="summary-heading">
+          <div className={`cs-card ${styles.summaryRail}`}>
+            <h2 id="summary-heading" className={styles.railTitle}>
+              Booking summary
+            </h2>
+
+            <dl className={styles.railFacts}>
+              <div>
+                <dt>Film</dt>
+                <dd>{show.movie_title}</dd>
+              </div>
+              <div>
+                <dt>Theatre</dt>
+                <dd>{show.theatre_name}</dd>
+              </div>
+              <div>
+                <dt>Showtime</dt>
+                <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
+              </div>
+            </dl>
+
+            <div className={styles.railSeats}>
+              <div className={styles.railSeatsHead}>
+                <span className={styles.railSeatsLabel}>Seats</span>
+                <span className={styles.railSeatsCount}>
+                  {selectedSeats.length}/{MAX_SEATS}
+                </span>
+              </div>
+              {selectedSeats.length === 0 ? (
+                <p className={styles.railEmpty}>
+                  Select seats from the map — unavailable seats are on hold or booked.
+                </p>
+              ) : (
+                <ul className={styles.selectionList} aria-label="Selected seats">
+                  {selectedSeats.map((seat) => (
+                    <li key={seat.id} className={styles.selectionChip}>
+                      {seat.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {limitNotice ? <p className="cs-field__error">{limitNotice}</p> : null}
+            </div>
 
             <p className="cs-visually-hidden" role="status" aria-live="polite">
               {selectedSeats.length === 0
@@ -274,18 +384,7 @@ export default function SeatMapPage() {
                   )}`}
             </p>
 
-            {limitNotice ? <p className="cs-field__error">{limitNotice}</p> : null}
-
-            <dl className={styles.ticketDetails}>
-              <dt>Film</dt>
-              <dd>{show.movie_title}</dd>
-              <dt>Theatre</dt>
-              <dd>{show.theatre_name}</dd>
-              <dt>Showtime</dt>
-              <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
-            </dl>
-
-            <div className={styles.summaryActions}>
+            <div className={styles.railActions}>
               <button
                 type="button"
                 className="cs-button cs-button--primary cs-button--block"
@@ -296,29 +395,15 @@ export default function SeatMapPage() {
                   ? 'Holding seats…'
                   : selectedSeats.length === 0
                     ? 'Select seats to continue'
-                    : `Hold ${describeSeatCount(selectedSeats.length)} for 5 minutes`}
+                    : 'Hold seats for 5 minutes'}
               </button>
-
-              {selectedSeats.length > 0 && !checking ? (
-                <button
-                  type="button"
-                  className="cs-button cs-button--ghost cs-button--block cs-button--sm"
-                  onClick={() => {
-                    setSelected(new Set())
-                    setNotice(null)
-                    setLimitNotice('')
-                    attemptRef.current = null
-                  }}
-                >
-                  Clear selection
-                </button>
-              ) : null}
+              <Link
+                to={backTo}
+                className="cs-button cs-button--secondary cs-button--block cs-button--sm"
+              >
+                Back to showtimes
+              </Link>
             </div>
-
-            <hr className="cs-divider" />
-            <p className="cs-text-sm cs-muted">
-              Confirm your seats within five minutes of placing a hold.
-            </p>
           </div>
         </aside>
       </div>

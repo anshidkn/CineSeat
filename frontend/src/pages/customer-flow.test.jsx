@@ -19,7 +19,8 @@ describe('customer booking flow', () => {
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: /Choose seats for Film A/i }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Film A' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose your seats' })).toBeInTheDocument()
+    expect(screen.getAllByText('Film A').length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: 'Seat A1, available' }))
     await user.click(screen.getByRole('button', { name: 'Seat A2, available' }))
@@ -28,7 +29,7 @@ describe('customer booking flow', () => {
       'true',
     )
 
-    await user.click(screen.getByRole('button', { name: /Hold 2 seats for 5 minutes/i }))
+    await user.click(screen.getByRole('button', { name: /Hold seats for 5 minutes/i }))
 
     expect(await screen.findByRole('heading', { name: 'Confirm your seats' })).toBeInTheDocument()
     expect(screen.getByText('Time left to confirm')).toBeInTheDocument()
@@ -53,7 +54,8 @@ describe('customer booking flow', () => {
     const { api } = createTestApi()
     renderApp(api, { route: '/shows/11' })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Film A' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose your seats' })).toBeInTheDocument()
+    expect(screen.getAllByText('Film A').length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: 'Seat A1, available' }))
     await user.click(screen.getByRole('button', { name: 'Seat A2, available' }))
@@ -61,7 +63,7 @@ describe('customer booking flow', () => {
     await api.createHold(11, { seatIds: [11001], requestId: 'another-customer' })
     const holdSpy = vi.spyOn(api, 'createHold')
 
-    await user.click(screen.getByRole('button', { name: /Hold 2 seats for 5 minutes/i }))
+    await user.click(screen.getByRole('button', { name: /Hold seats for 5 minutes/i }))
 
     expect(await screen.findByText('Some seats were taken first')).toBeInTheDocument()
     expect(await screen.findByText(/A2 is still selected/)).toBeInTheDocument()
@@ -72,7 +74,7 @@ describe('customer booking flow', () => {
     expect(within(selection).getByText('A2')).toBeInTheDocument()
 
     const firstAttempt = holdSpy.mock.calls[0][1]
-    await user.click(screen.getByRole('button', { name: /Hold 1 seat for 5 minutes/i }))
+    await user.click(screen.getByRole('button', { name: /Hold seats for 5 minutes/i }))
     await waitFor(() => expect(holdSpy).toHaveBeenCalledTimes(2))
     expect(holdSpy.mock.calls[1][1].requestId).not.toBe(firstAttempt.requestId)
   })

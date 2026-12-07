@@ -371,14 +371,14 @@
 }
 
 .selectionChip {
-  padding: 0.22rem 0.58rem;
-  border: 1px solid #efbfb4;
-  border-radius: var(--cs-radius-pill);
-  background: var(--cs-accent-soft);
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--cs-radius-xs);
+  background: #fbe0dc;
   color: var(--cs-accent-strong);
   font-family: var(--cs-font-mono);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .seatHint {
@@ -448,6 +448,320 @@
   display: grid;
   gap: 0.85rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- v2 three-column seat workspace (M3) ---------- */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(13.5rem, 21fr) minmax(0, 51fr) minmax(15rem, 24fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.workspace > * {
+  min-width: 0;
+}
+
+.contextCard {
+  display: grid;
+  gap: 0.6rem;
+  height: 100%;
+  align-content: start;
+}
+
+.contextBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  width: fit-content;
+  color: var(--cs-accent-strong);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.contextBack:hover {
+  text-decoration: underline;
+}
+
+.contextBackIcon svg {
+  transform: rotate(180deg);
+}
+
+.contextTitle {
+  font-size: 1.02rem;
+}
+
+.contextFacts,
+.railFacts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.contextFacts > div,
+.railFacts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.contextFacts dt,
+.railFacts dt {
+  flex: none;
+  color: var(--cs-muted);
+  font-size: 0.76rem;
+}
+
+.contextFacts dd,
+.railFacts dd {
+  margin: 0;
+  max-width: 62%;
+  text-align: right;
+  font-size: 0.82rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.contextFacts {
+  padding: 0.6rem 0;
+  border-block: 1px solid var(--cs-border);
+}
+
+.otherShowtimes {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.otherTitle {
+  color: var(--cs-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.showtimeList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showtimePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.62rem;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-pill);
+  background: var(--cs-surface);
+  color: var(--cs-ink-soft);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background var(--cs-motion) ease,
+    border-color var(--cs-motion) ease,
+    color var(--cs-motion) ease;
+}
+
+a.showtimePill:hover {
+  background: var(--cs-select-fill);
+  border-color: var(--cs-select-border);
+  color: var(--cs-accent-strong);
+}
+
+.showtimeCurrent {
+  border: 1.5px solid var(--cs-select-border);
+  background: var(--cs-select-fill);
+  color: var(--cs-accent-strong);
+  font-weight: 700;
+}
+
+.showtimeCurrent svg {
+  color: var(--cs-accent-strong);
+}
+
+.showtimeClosed {
+  background: var(--cs-surface-warm);
+  color: var(--cs-muted);
+}
+
+.seatCol {
+  display: grid;
+}
+
+.seatCardV2 {
+  display: grid;
+  gap: 0.55rem;
+  height: 100%;
+  align-content: start;
+}
+
+.seatCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 0.75rem;
+}
+
+.seatCardHead h2 {
+  font-size: 1.02rem;
+}
+
+.seatCount {
+  color: var(--cs-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.summaryCol {
+  display: grid;
+}
+
+.summaryRail {
+  display: grid;
+  gap: 0.7rem;
+  height: 100%;
+  align-content: start;
+}
+
+.railTitle {
+  font-family: var(--cs-font-serif);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.railFacts {
+  padding: 0.6rem 0;
+  border-block: 1px solid var(--cs-border);
+}
+
+.railSeats {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.railSeatsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.railSeatsLabel {
+  color: var(--cs-muted);
+  font-size: 0.76rem;
+}
+
+.railSeatsCount {
+  color: var(--cs-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.railEmpty {
+  color: var(--cs-muted);
+  font-size: 0.8rem;
+}
+
+.railActions {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: auto;
+}
+
+/* 768-1199: context card collapses above the map; map + summary side by side */
+
+@media (min-width: 48rem) and (max-width: 74.99rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(14.5rem, 22rem);
+    grid-template-areas:
+      'context context'
+      'seat summary';
+  }
+
+  .contextCol {
+    grid-area: context;
+  }
+
+  .seatCol {
+    grid-area: seat;
+  }
+
+  .summaryCol {
+    grid-area: summary;
+  }
+
+  .contextCard {
+    height: auto;
+  }
+
+  .contextFacts {
+    border-block: 0;
+    border-bottom: 1px solid var(--cs-border);
+  }
+
+  .summaryRail {
+    position: sticky;
+    top: 4.2rem;
+    height: auto;
+  }
+
+  .railActions {
+    margin-top: 0;
+  }
+}
+
+/* <768: map first, summary as a compact sticky bottom bar, context last */
+
+@media (max-width: 47.99rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'seat'
+      'summary'
+      'context';
+  }
+
+  .contextCol {
+    grid-area: context;
+  }
+
+  .seatCol {
+    grid-area: seat;
+  }
+
+  .summaryCol {
+    grid-area: summary;
+  }
+
+  .summaryRail {
+    position: sticky;
+    bottom: 0.35rem;
+    z-index: 30;
+    gap: 0.5rem;
+    box-shadow: 0 -6px 18px rgba(35, 32, 29, 0.1);
+  }
+
+  .railFacts {
+    display: none;
+  }
+
+  .railActions {
+    margin-top: 0;
+  }
+
+  .contextCard {
+    height: auto;
+  }
 }
 
 /* ---------- perforated confirmed ticket & separate cancellation ---------- */

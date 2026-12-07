@@ -118,7 +118,8 @@ export function SeatMap({
         </p>
       )}
       <div className={styles.screen} aria-hidden="true">
-        <span>Screen</span>
+        <span className={styles.screenBar} />
+        <span className={styles.screenCaption}>Screen</span>
       </div>
       <div
         className={styles.scroller}
@@ -132,24 +133,6 @@ export function SeatMap({
           aria-label={label}
           aria-describedby={readOnly ? undefined : 'seat-map-help'}
         >
-          <div className={styles.headerRow} aria-hidden="true">
-            <span className={styles.corner} />
-            {Array.from({ length: columnCount }, (_, index) => {
-              const column = index + 1
-              return (
-                <span
-                  key={column}
-                  className={`${styles.colHeader} ${
-                    hasAisleBefore(column, columnCount) ? styles.aisle : ''
-                  }`}
-                >
-                  {column}
-                </span>
-              )
-            })}
-            <span className={styles.corner} />
-          </div>
-
           {rows.map(([row, rowSeats]) => (
             <div key={row} className={styles.row}>
               <span className={styles.rowLabel} aria-hidden="true">
