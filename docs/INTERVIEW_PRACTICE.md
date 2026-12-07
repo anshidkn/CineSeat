@@ -13,12 +13,14 @@ Two corrections from that record are worth knowing before you practise, because 
 
 ## Setting up a practice environment (safe PowerShell)
 
-Practice must never touch your main checkout or its data. Run this setup in a **separate PowerShell window** so the port environment variables you set here cannot leak into your routine Desktop commands. These commands create a **sibling worktree** from your local Desktop main, put the practice stack on separate ports under a separate Compose project name, and stop it without removing data. Guards are placed where they matter — the status check and the worktree creation gate the steps that follow.
+Practice must never touch your main checkout or its data. Run this setup in a **separate PowerShell window** so the port environment variables you set here cannot leak into your routine Desktop commands. These commands create a **sibling worktree** from your local Desktop main, put the practice stack on separate ports under a separate Compose project name, and stop it without removing data. The exit-code guards stop the sequence when a command itself fails; the *content* of the `git status` output is a check you make yourself before proceeding.
 
 ```powershell
 # 1. Check the Desktop checkout state before anything else.
+#    Reading the output is a manual check: only a command failure is caught by the guard.
 git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1 --branch
-# If this reports changes, stop and reconcile them first; practice is built on a known state,
+if ($LASTEXITCODE -ne 0) { throw "git status failed; nothing was changed." }
+# If the output reports changes, stop and reconcile them first; practice is built on a known state,
 # and the commands below do not proceed on the assumption that the tree is clean.
 
 # 2. Create the practice worktree on its own branch, from the explicit starting ref (main).
@@ -146,7 +148,7 @@ Fifteen numbered, distinct, progressive exercises. Each has a goal, the real sou
 
 10. **Predict each race, then extend the set with your own three-way race.**
     **Goal:** first write down a predicted outcome for each existing race test, run them one by one and compare; then add an owner-added test for a case the suite does not have — three overlapping threads (for example seat sets A+B, B+C, and A+C) submitting simultaneously.
-    **Source:** `BookingConcurrencyTests` and its `race` helper in [bookings/tests.py](../backend/bookings/tests.py) — the existing six are `test_overlapping_reversed_ids_all_or_nothing`, `test_identical_key_overlap_replays`, `test_disjoint_same_key_unique_arbitration`, `test_expired_pointer_reclaimed_without_old_booking_lock`, `test_partial_write_rollback`, and `test_simultaneous_confirm_and_cancel`.
+    **Source:** `BookingConcurrencyTests` and its `race` helper in [bookings/tests.py](../backend/bookings/tests.py) — six examples from the class's eight test methods: `test_overlapping_reversed_ids_all_or_nothing`, `test_identical_key_overlap_replays`, `test_disjoint_same_key_unique_arbitration`, `test_expired_pointer_reclaimed_without_old_booking_lock`, `test_partial_write_rollback`, and `test_simultaneous_confirm_and_cancel`.
     **Hint:** for your three-way test, think about which thread can win and what the other two must observe; reuse the `race` helper's barrier pattern with three workers.
     **Verify (example for one existing test; then your new one):** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests.test_overlapping_reversed_ids_all_or_nothing`, and finally the whole class: `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests`.
     **Expected:** each existing test passes and matches your prediction; your three-way test passes with exactly one committed hold and all-or-nothing rows; no thread leaves a partial write.
@@ -177,8 +179,8 @@ Fifteen numbered, distinct, progressive exercises. Each has a goal, the real sou
 14. **Run the customer journey on fixture data from a host dev server, and extend the fixtures.**
     **Goal:** develop against fixtures without the backend, and pin one more fixture behaviour with an owner-added test.
     **Source:** `API_MODE` in [config.js](../frontend/src/config.js) (opt-in via `VITE_API_MODE`), the fixture API in [fixtures.js](../frontend/src/api/fixtures.js), and its tests in [fixtures.test.js](../frontend/src/api/fixtures.test.js).
-    **Hint:** Compose does **not** forward `VITE_API_MODE` from the host into the frontend container, so run Vite on the host instead: `npm.cmd --prefix frontend ci` once if `frontend\node_modules` is missing, then set `$env:VITE_API_MODE = "fixtures"` and run `npm.cmd --prefix frontend run dev -- --port 5189`, browsing http://127.0.0.1:5189/ — the practice backend can stay stopped. Pick a fixture behaviour not yet covered (browse [fixtures.test.js](../frontend/src/api/fixtures.test.js) first) and add a test for it on the practice container.
-    **Verify:** your owner-added fixture test on the host — after `npm.cmd --prefix frontend ci`, run `npm.cmd --prefix frontend test` in a second PowerShell window (or after stopping the dev server with Ctrl+C), independently of the containers, which can be stopped too — then walk the browser journey on the host dev server: theatre → show → seats → hold → confirm → cancel → lookup.
+    **Hint:** Compose does **not** forward `VITE_API_MODE` from the host into the frontend container, so run Vite on the host instead: `npm.cmd --prefix frontend ci` once if `frontend\node_modules` is missing, then set `$env:VITE_API_MODE = "fixtures"` and run `npm.cmd --prefix frontend run dev -- --port 5189`, browsing http://127.0.0.1:5189/ — the practice backend can stay stopped. Pick a fixture behaviour not yet covered (browse [fixtures.test.js](../frontend/src/api/fixtures.test.js) first) and add a test for it in the practice worktree.
+    **Verify:** with the host dev server running, walk the browser journey at http://127.0.0.1:5189/ — theatre → show → seats → hold → confirm → cancel → lookup. Then run `npm.cmd --prefix frontend test` in another PowerShell window, or stop the dev server with Ctrl+C after the journey and run it in the same window — the tests run on the host checkout, independently of the containers, which can stay stopped.
     **Expected:** the full journey works against fixture data with no backend running; your new fixture test passes; the existing fixture tests ("builds the demo seed with two theatres, inventory, and a lookup history", "surfaces transient failures and succeeds on retry") keep passing. The checked-in E2E script is never run here — it belongs to a dedicated isolated QA stack ([tests/e2e/README.md](../tests/e2e/README.md)).
 
 15. **Pin the transient-hold retry UI, then fight over a seat in two browsers.**
