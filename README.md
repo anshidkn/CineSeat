@@ -22,7 +22,7 @@ Seeding creates sample theatres and shows at startup and preserves existing book
 
 ## Schedule shows and manage artwork
 
-Open **Admin / Operator** in the main navigation. Create a show with a theatre, movie title, date and start time. Then select the movie to upload or replace its poster and banner. All showtimes for that movie share the artwork. Select a theatre to upload or replace its image. Preview each file before saving it.
+Open **Admin / Operator** in the main navigation. Create a show with a theatre, movie title, date and start time. Then select the movie to upload or replace its poster and banner. All showtimes for that movie share the artwork. Select a theatre to upload or replace its image. Each slot is a drag-and-drop dropzone that previews the image at its real aspect ratio (poster 2:3, banner 16:7, theatre image 3:2), shows the selected filename and size, and offers Replace and Remove actions; the native browser file input stays hidden.
 
 JPEG, PNG and WebP uploads can be up to 5 MiB per image. Artwork is optional. If saving artwork fails after a show is created, retry the artwork update for the existing show. The ticket QR stores the booking reference for reading with a scanner. Admission verification is outside the app's scope.
 

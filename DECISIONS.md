@@ -159,3 +159,11 @@ The owner supplied the new visual reference. The homepage, schedule, operator an
 The confirmed ticket QR encodes the exact full booking UUID as text. An independent decoder can compare the rendered QR payload with the booking response and visible reference. The QR helps copy the reference. Admission verification would require a separate authorization and redemption workflow and is outside this assignment. Lookup and cancellation still use the original phone number.
 
 The redesign was coordinated in Codex with separate Orchestrator workers for the frontend, backend and browser QA. The owner makes the final visual acceptance decision.
+
+## 14. Upload controls and the final freeze
+
+The first artwork implementation used the browser's default file inputs. The owner judged the functionality correct but the presentation unfinished, so the operator panel now uses custom upload slots in `frontend/src/components/ArtworkEditor.jsx`: drag-and-drop with keyboard and click fallbacks, a preview frame at the slot's real aspect ratio, the selected filename and size, Replace and Remove actions, a spinner while the PATCH upload runs, and inline validation per slot. The native file input remains in the DOM, visually hidden, because the browser's picker is still the most accessible way to browse files.
+
+The preview aspect ratios follow where each image is actually rendered: 2:3 for posters because the ticket clips them that way, a wide 16:7 band for banners, and 3:2 for theatre images to match venue cards. Validation and the multipart contract are unchanged from section 12; only the operator-facing controls were restyled. The favicon reuses the ticket glyph from the header brand as an SVG on the cream canvas token, so the browser tab and the app share one mark.
+
+These were the last interface changes. Features and UI are frozen from this point; the remaining work is documentation, integration into the owner's Desktop checkout, and final regression.

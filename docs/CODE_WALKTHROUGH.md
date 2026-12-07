@@ -118,6 +118,8 @@ The operator panel at `/admin/` and its API are intentionally unauthenticated. A
 
 Show creation commits the show and inventory before the operator sends its separate multipart artwork update. The show response provides `movie_id`, so poster or banner replacement targets one shared record. A theatre update targets the theatre ID. Django validates the decoded image, generates the storage filename, and returns a same-origin `/media/` URL. The API includes that URL in later reads, including the nested show on a confirmed ticket. When no artwork exists, React shows a bundled fallback image.
 
+The operator never touches a raw file input: `frontend/src/components/ArtworkEditor.jsx` renders one custom slot per image — a click- and keyboard-focusable dropzone with drag-and-drop, a preview at the slot's real aspect ratio, the selected filename and size, and Replace or Remove actions. Validation runs per slot before anything is sent, and the upload spinner and success or error feedback sit inside the same card. Six tests in `frontend/src/components/artwork-editor.test.jsx` cover the drop, the rejection, the replace and remove actions, the keyboard path, and the theatre variant.
+
 The ticket encodes the same UUID displayed as the full reference. A browser test can take an image of the QR, decode it independently, and compare that text to the response. The code carries the booking reference without contact details or admission-verification logic.
 
 Show creation requires a positive integer theatre ID, a non-empty title and a future ISO 8601 start time with an offset. `operator_shows()` maps a duplicate start at the same theatre to `show_conflict`. The API and seed use `create_with_inventory()` to build the inventory atomically.
