@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { createTestApi, MINUTE } from '../test/testApi.js'
+import { createTestApi, BASE, HOUR, MINUTE } from '../test/testApi.js'
+import { formatTime, toIsoWithOffset } from '../lib/time.js'
 import { renderApp } from '../test/renderApp.jsx'
 
 describe('customer booking flow', () => {
@@ -169,5 +170,64 @@ describe('customer booking flow', () => {
     expect(screen.getAllByText(fullUuid).length).toBeGreaterThanOrEqual(2)
     expect(screen.getByRole('link', { name: 'Book another show' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Look up this booking' })).toHaveAttribute('href', '/lookup')
+  })
+
+  it('lists the film’s other showtimes with the current one marked and a closed pill greyed', async () => {
+    const iso = (ms) => toIsoWithOffset(ms)
+    const current = iso(BASE + 2 * HOUR)
+    const earlier = iso(BASE + 1 * HOUR)
+    const closed = iso(BASE - 4 * MINUTE)
+    const otherFilm = iso(BASE + 4 * HOUR)
+    const { api } = createTestApi({
+      seed: {
+        theatres: [
+          { id: 1, slug: 'grand', name: 'Grand Cinema', layout: { rows: 2, columns: 4 } },
+        ],
+        shows: [
+          { id: 11, theatre_id: 1, movie_title: 'Film A', starts_at: current },
+          { id: 14, theatre_id: 1, movie_title: 'Film A', starts_at: earlier },
+          { id: 15, theatre_id: 1, movie_title: 'Film A', starts_at: closed },
+          { id: 12, theatre_id: 1, movie_title: 'Film B', starts_at: otherFilm },
+        ],
+        bookings: [],
+      },
+    })
+    renderApp(api, { route: '/shows/11' })
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Choose your seats' }),
+    ).toBeInTheDocument()
+
+    // A bookable showtime of the same film links to its own seat map.
+    const earlierPill = await screen.findByRole('link', {
+      name: new RegExp(`${formatTime(earlier)} IST`),
+    })
+    expect(earlierPill).toHaveAttribute('href', '/shows/14')
+
+    // The current showtime is marked with a check and is never a link.
+    const currentPill = screen.getByText(`${formatTime(current)} IST`)
+    expect(currentPill.closest('a')).toBeNull()
+    expect(currentPill.querySelector('svg')).toBeTruthy()
+
+    // A closed showtime is greyed with the real cutoff reason, never a link.
+    const closedPill = screen.getByText(`${formatTime(closed)} IST`)
+    expect(closedPill.closest('a')).toBeNull()
+    expect(screen.getByTitle('Holds close five minutes before showtime')).toBeInTheDocument()
+
+    // A different film's showtime never leaks into this film's context list.
+    expect(screen.queryByText(`${formatTime(otherFilm)} IST`)).toBeNull()
+  })
+
+  it('renders a held seat as on hold with the four-state legend on the seat page', async () => {
+    const { api } = createTestApi()
+    await api.createHold(11, { seatIds: [11001], requestId: 'held-state-render' })
+    renderApp(api, { route: '/shows/11' })
+
+    const heldSeat = await screen.findByRole('button', { name: 'Seat A1, on hold' })
+    expect(heldSeat).toHaveAttribute('aria-disabled', 'true')
+    expect(heldSeat.className).toContain('held')
+
+    const legend = screen.getByRole('list', { name: 'Seat legend' })
+    expect(within(legend).getAllByRole('listitem')).toHaveLength(4)
   })
 })
