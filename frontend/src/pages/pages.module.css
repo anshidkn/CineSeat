@@ -151,15 +151,15 @@
 /* Demoted decorative film-strip band — never the page's dominant element */
 
 .filmStrip {
-  height: 104px;
+  height: 72px;
   border: 1px solid var(--cs-border);
   border-radius: var(--cs-radius);
   background:
     linear-gradient(
       90deg,
-      rgba(253, 243, 240, 0.78) 0%,
-      rgba(251, 234, 230, 0.3) 55%,
-      rgba(44, 33, 24, 0.3) 100%
+      rgba(253, 243, 240, 0.96) 0%,
+      rgba(253, 243, 240, 0.82) 48%,
+      rgba(251, 234, 230, 0.58) 100%
     ),
     url('/images/masthead.webp') center / cover no-repeat;
   box-shadow: var(--cs-shadow-xs);
