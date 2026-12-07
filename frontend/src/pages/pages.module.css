@@ -3,161 +3,641 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: 0.45rem 0.75rem;
+  margin-bottom: 0.85rem;
 }
 
-.showList {
+/* ---------- v2 slim page band + home theatre panel ---------- */
+
+.pageBand {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.22rem;
+}
+
+.crumbs {
+  color: var(--cs-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.bandLede {
+  max-width: 62ch;
+  color: var(--cs-ink-soft);
+  font-size: 0.88rem;
+}
+
+.theatrePanel {
+  display: grid;
+  gap: 0.7rem;
+  padding: var(--cs-panel-pad);
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-xl);
+  background: linear-gradient(120deg, #fffcf7, #fff4e9);
+  box-shadow: var(--cs-shadow-xs);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.panelHead h2 {
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+}
+
+.panelMeta {
+  color: var(--cs-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.venueList {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  display: grid;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.showCard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1rem;
+.venueRow {
+  box-shadow: var(--cs-shadow);
+  display: flex;
   align-items: center;
-  padding: 1.15rem 1.25rem;
+  gap: 0.7rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius);
+  background: var(--cs-surface);
+  color: var(--cs-ink);
+  text-decoration: none;
+  transition:
+    background var(--cs-motion) ease,
+    border-color var(--cs-motion) ease;
 }
 
-.showMain {
+.venueRow:hover {
+  background: var(--cs-select-fill);
+  border-color: var(--cs-select-border);
+}
+
+.venueThumb {
+  flex: none;
+  width: clamp(6rem, 11vw, 11rem);
+  height: clamp(5rem, 7.5vw, 7.25rem);
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-sm);
+  object-fit: cover;
+}
+
+.venueCopy {
   display: grid;
-  gap: 0.35rem;
+  flex: 1;
+  gap: 0.1rem;
   min-width: 0;
 }
 
-.showTitle {
-  font-family: var(--cs-font-serif);
-  font-size: 1.35rem;
-  font-weight: 400;
-  line-height: 1.2;
+.venueName {
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
-.showMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.9rem;
+.venueMetaText {
   color: var(--cs-muted);
-  font-size: 0.9rem;
+  font-size: 0.78rem;
 }
 
-.showActions {
-  display: flex;
-  flex-wrap: wrap;
+.venueChevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid var(--cs-border);
+  border-radius: 50%;
+  color: var(--cs-ink-soft);
+  transition:
+    background var(--cs-motion) ease,
+    border-color var(--cs-motion) ease,
+    color var(--cs-motion) ease;
+}
+
+.venueRow:hover .venueChevron {
+  border-color: transparent;
+  background: var(--cs-accent);
+  color: #ffffff;
+}
+
+.hero {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1.1rem;
+  min-height: clamp(18rem, 28vw, 26rem);
+  padding: clamp(1.5rem, 4vw, 4rem);
+  border-radius: var(--cs-radius-xl);
+  background: #f5dbc4 url('/images/cinema-hero.jpg') center / cover no-repeat;
+  box-shadow: var(--cs-shadow);
+}
+.hero h1 {
+  color: #352018;
+  font: 700 clamp(2.5rem, 4.5vw, 4.8rem)/0.98 var(--cs-font-display);
+  letter-spacing: -0.045em;
+}
+.hero p { max-width: 35ch; color: #38251e; }
+.theatreAnchor { scroll-margin-top: 6rem; }
+@media (max-width: 40rem) {
+  .hero {
+    background-position: 67% center;
+    background-image: linear-gradient(90deg, #fff3dfed, #fff1dfd9 38%, transparent 90%), url('/images/cinema-hero.jpg');
+  }
+  .hero p { max-width: 23ch; }
+  .heroBreak { display: none; }
+}
+
+/* ---------- shared notice stack ---------- */
+
+.noticeStack {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.noticeStack:empty {
+  display: none;
+}
+
+/* ---------- v2 three-column seat workspace (M3) ---------- */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(13.5rem, 21fr) minmax(0, 51fr) minmax(15rem, 24fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.workspace > * {
+  min-width: 0;
+}
+
+.contextCard {
+  display: grid;
+  gap: 0.6rem;
+  height: 100%;
+  align-content: start;
+}
+
+.contextBack {
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  gap: 0.38rem;
+  width: fit-content;
+  color: var(--cs-accent-strong);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.contextBack:hover {
+  text-decoration: underline;
+}
+
+.contextBackIcon svg {
+  transform: rotate(180deg);
+}
+
+.contextImage { display: block; width: 100%; height: 6rem; object-fit: cover; border-radius: .7rem; }
+@media (max-width: 61.99rem) { .contextImage { display: none; } }
+.contextTitle {
+  font-size: 1.02rem;
+}
+
+.contextFacts,
+.railFacts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.contextFacts > div,
+.railFacts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 0.5rem;
 }
 
-.seatLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: 1.25rem;
-  align-items: start;
+.contextFacts dt,
+.railFacts dt {
+  flex: none;
+  color: var(--cs-muted);
+  font-size: 0.76rem;
 }
 
-.sidebar {
-  position: sticky;
-  top: 5.25rem;
+.contextFacts dd,
+.railFacts dd {
+  margin: 0;
+  max-width: 62%;
+  text-align: right;
+  font-size: 0.82rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.contextFacts {
+  padding: 0.6rem 0;
+  border-block: 1px solid var(--cs-border);
+}
+
+.otherShowtimes {
   display: grid;
-  gap: 1rem;
+  gap: 0.35rem;
+}
+
+.otherTitle {
+  color: var(--cs-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.showtimeList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showtimePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.62rem;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-pill);
+  background: var(--cs-surface);
+  color: var(--cs-ink-soft);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background var(--cs-motion) ease,
+    border-color var(--cs-motion) ease,
+    color var(--cs-motion) ease;
+}
+
+a.showtimePill:hover {
+  background: var(--cs-select-fill);
+  border-color: var(--cs-select-border);
+  color: var(--cs-accent-strong);
+}
+
+.showtimeCurrent {
+  border: 1.5px solid var(--cs-select-border);
+  background: var(--cs-select-fill);
+  color: var(--cs-accent-strong);
+  font-weight: 700;
+}
+
+.showtimeCurrent svg {
+  color: var(--cs-accent-strong);
+}
+
+.showtimeClosed {
+  background: var(--cs-surface-warm);
+  color: var(--cs-muted);
+}
+
+.seatCol {
+  display: grid;
+}
+
+.seatCardV2 {
+  display: grid;
+  gap: 0.55rem;
+  height: 100%;
+  align-content: start;
+}
+
+.seatCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 0.75rem;
+}
+
+.seatCardHead h2 {
+  font-size: 1.02rem;
+}
+
+.seatCount {
+  color: var(--cs-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.seatHint {
+  display: none;
+  color: var(--cs-muted);
+  font-size: 0.8rem;
 }
 
 .selectionList {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.38rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .selectionChip {
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--cs-radius-pill);
-  background: var(--cs-accent-soft);
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--cs-radius-xs);
+  background: #fbe0dc;
   color: var(--cs-accent-strong);
   font-family: var(--cs-font-mono);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 700;
-}
-
-.seatHint {
-  display: none;
-  color: var(--cs-muted);
-  font-size: 0.82rem;
-}
-
-.checkoutGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 22rem;
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.summaryCard {
-  display: grid;
-  gap: 1rem;
-}
-
-.reference {
-  display: inline-block;
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--cs-radius-sm);
-  background: var(--cs-surface-alt);
-  font-family: var(--cs-font-mono);
-  font-size: 0.95rem;
   letter-spacing: 0.02em;
 }
 
-.formCard {
+.summaryCol {
   display: grid;
-  gap: 1rem;
 }
 
-.successPanel {
-  border-color: #b7dcc9;
-  background: linear-gradient(180deg, var(--cs-success-soft), var(--cs-surface) 70%);
+.summaryRail {
+  display: grid;
+  gap: 0.7rem;
+  height: 100%;
+  align-content: start;
 }
 
-.dangerPanel {
-  border-color: #e3b4b8;
+.railTitle {
+  font-family: var(--cs-font-serif);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.backLink {
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-decoration: none;
+.railFacts {
+  padding: 0.6rem 0;
+  border-block: 1px solid var(--cs-border);
 }
 
-.lookupForm {
+.railSeats {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.railSeatsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.railSeatsLabel {
+  color: var(--cs-muted);
+  font-size: 0.76rem;
+}
+
+.railSeatsCount {
+  color: var(--cs-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.railEmpty {
+  color: var(--cs-muted);
+  font-size: 0.8rem;
+}
+
+.railActions {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: auto;
+}
+
+/* 768-991: context card collapses above the map; map + summary side by side */
+
+@media (min-width: 48rem) and (max-width: 61.99rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(14.5rem, 22rem);
+    grid-template-areas:
+      'context context'
+      'seat summary';
+  }
+
+  .contextCol {
+    grid-area: context;
+  }
+
+  .seatCol {
+    grid-area: seat;
+  }
+
+  .summaryCol {
+    grid-area: summary;
+  }
+
+  .contextCard {
+    height: auto;
+  }
+
+  .contextFacts {
+    border-block: 0;
+    border-bottom: 1px solid var(--cs-border);
+  }
+
+  .summaryRail {
+    position: sticky;
+    top: 4.2rem;
+    height: auto;
+  }
+
+  .railActions {
+    margin-top: 0;
+  }
+}
+
+/* <768: map first, summary as a compact sticky bottom bar, context last */
+
+@media (max-width: 47.99rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'seat'
+      'summary'
+      'context';
+  }
+
+  .contextCol {
+    grid-area: context;
+  }
+
+  .seatCol {
+    grid-area: seat;
+  }
+
+  .summaryCol {
+    grid-area: summary;
+  }
+
+  .summaryRail {
+    position: sticky;
+    bottom: 0.35rem;
+    z-index: 30;
+    gap: 0.5rem;
+    box-shadow: 0 -6px 18px rgba(35, 32, 29, 0.1);
+  }
+
+  .railFacts {
+    display: none;
+  }
+
+  .railActions {
+    margin-top: 0;
+  }
+
+  .contextCard {
+    height: auto;
+  }
+}
+
+/* ---------- operator workstation ---------- */
+
+.operatorPage:global(.cs-page) {
+  gap: 0.95rem;
+  padding-block: 1.05rem 2rem;
+}
+
+.operatorHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.25rem;
+  padding: 0.82rem 1.15rem;
+  border: 1px solid var(--cs-border);
+  border-left: 4px solid var(--cs-accent);
+  border-radius: var(--cs-radius-lg);
+  background: linear-gradient(105deg, #fff9f4 0%, #fceee8 100%);
+  box-shadow: var(--cs-shadow-xs);
 }
 
-.lookupField {
-  flex: 1 1 16rem;
+.operatorHead h1 {
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
 }
 
-.resultList {
+.operatorMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.metricPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.72rem;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-pill);
+  background: var(--cs-surface);
+  color: var(--cs-ink-soft);
+  font-size: 0.8rem;
+}
+
+.metricPill svg {
+  color: var(--cs-accent-strong);
+}
+
+.metricPill strong {
+  color: var(--cs-ink);
+  font-weight: 750;
+}
+
+.adminGrid {
   display: grid;
-  gap: 0.8rem;
-  margin: 0;
+  grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'schedule create'
+    'availability theatres';
+  gap: 0.78rem;
+  align-items: start;
+}
+
+.adminGrid > * {
+  min-width: 0;
+}
+
+.editArt { display: block; padding: .2rem 0; border: 0; background: none; color: var(--cs-accent-strong); text-decoration: underline; cursor: pointer; font-size: .8rem; }
+.formCard {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.operatorTheatresPanel {
+  grid-area: theatres;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.operatorVenues {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
   padding: 0;
+  margin: 0;
   list-style: none;
 }
 
-.resultCard {
-  display: grid;
-  gap: 0.55rem;
+.operatorVenues li {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.5rem;
+  background: var(--cs-surface-warm);
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-sm);
 }
 
-.resultHead {
+.operatorPhoto {
+  width: 3.6rem;
+  height: 2.85rem;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--cs-radius-xs);
+}
+
+.operatorVenueInfo {
+  min-width: 0;
+}
+
+.operatorVenues h3 {
+  font-family: var(--cs-font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.availability {
+  grid-area: availability;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.availabilityHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -165,137 +645,166 @@
   gap: 0.5rem;
 }
 
-.timeline {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.timelineItem {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  padding: 0.45rem 0;
-  border-bottom: 1px dashed var(--cs-border);
-}
-
-.timelineItem:last-child {
-  border-bottom: 0;
-}
-
-.timelineLabel {
-  min-width: 9rem;
-  color: var(--cs-muted);
-  font-size: 0.88rem;
-}
-
-.timelineValue {
-  font-weight: 600;
-}
-
-.noticeStack {
+.availabilityBody {
   display: grid;
   gap: 0.65rem;
+  min-width: 0;
 }
 
-.narrow {
-  max-width: 44rem;
-}
-
-
-.hero {
+.availabilityMetaBar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  min-height: clamp(21rem, 29vw, 26rem);
-  padding: clamp(1.75rem, 4vw, 4rem);
-  border: 1px solid #e4c2a9;
-  border-radius: var(--cs-radius-lg);
-  background: linear-gradient(90deg, #ffead6 0%, #ffead6ed 27%, #ffead600 60%), #fbd4b1 url('/images/masthead.webp') center / cover;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
-.heroCopy { display: grid; gap: 1rem; max-width: 29rem; }
-.heroTitle { font-size: clamp(3.6rem, 6.4vw, 6.3rem); line-height: .96; }
-.heroTitle em { color: var(--cs-accent-strong); }
-.heroCopy p { max-width: 29ch; line-height: 1.45; color: var(--cs-ink-soft); }
-.heroActions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.heroActions a { font-size: .95rem; }
-.venueGrid, .operatorVenues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: 0; margin: 0; list-style: none; }
-.venueCard {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--cs-surface);
-  border: 1px solid var(--cs-border);
-  border-radius: var(--cs-radius);
-  box-shadow: var(--cs-shadow);
+
+.availabilityStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  color: var(--cs-ink-soft);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.availabilityStat svg {
+  color: var(--cs-accent-strong);
+}
+
+.availability ul {
+  margin-top: 0;
+}
+
+.schedule {
+  grid-area: schedule;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.scheduleTable {
+  table-layout: fixed;
+  overflow-wrap: break-word;
+}
+
+.scheduleTable th,
+.scheduleTable td {
+  padding: 0.48rem 0.45rem;
+  font-size: 0.8rem;
+}
+
+.scheduleTable th:last-child,
+.scheduleTable td:last-child {
+  padding-left: 0.25rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.scheduleTable :global(.cs-badge) {
+  padding: 0.14rem 0.42rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.02em;
+}
+
+.tableFilm {
+  font-weight: 650;
   color: var(--cs-ink);
-  text-decoration: none;
 }
-.venueCard:hover { border-color: var(--cs-accent); }
-.venuePhoto { width: 100%; height: clamp(10rem, 15vw, 14rem); display: block; object-fit: cover; }
-.venueBody { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.4rem; }
-.venueBody h3, .operatorVenues h3 { font: 500 clamp(1.4rem, 2.2vw, 2rem)/1.2 var(--cs-font-serif); letter-spacing: -.035em; }
-.venueBody span { color: var(--cs-accent-strong); font-size: .86rem; font-weight: 650; }
-.venueArrow { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border: 1px solid #edc6ba; border-radius: 50%; background: var(--cs-accent-soft); }
-.venueHeader { display: grid; grid-template-columns: 1.25fr 1fr; overflow: hidden; border: 1px solid var(--cs-border); border-radius: var(--cs-radius-lg); background: #f6e7dc; }
-.venueIntro { display: grid; align-content: center; justify-items: start; gap: .65rem; padding: clamp(1.4rem, 4vw, 3rem); }
-.venueHeaderPhoto { display: block; width: 100%; height: 100%; max-height: 17rem; min-height: 12rem; object-fit: cover; }
-.timePill, .dateTag { width: fit-content; display: inline-flex; align-items: center; gap: .55rem; border: 1px solid #ddb4a7; padding: .48rem .85rem; border-radius: var(--cs-radius-pill); background: #fff2e9; color: var(--cs-accent-strong); font-size: .88rem; font-weight: 650; text-decoration: none; }
-.timePill:hover { background: var(--cs-accent-soft); }
-.bookingHead, .operatorHead {
-  display: grid; justify-items: start; gap: .6rem; padding: var(--cs-panel-pad);
-  border: 1px solid var(--cs-border); border-left: 4px solid var(--cs-accent);
-  border-radius: var(--cs-radius); background: linear-gradient(100deg, #fff5e9, #f7ded6);
+
+.adminForm {
+  grid-area: create;
+  display: grid;
+  gap: 0.75rem;
 }
-.bookingHead:global(.cs-cluster) { display: flex; }
-.seatLayout, .checkoutGrid { grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem); }
-.seatLayout > *, .checkoutGrid > *, .adminGrid > * { min-width: 0; }
-.summaryCard:global(.cs-card) { border-top: 4px solid var(--cs-accent); }
-.ticketDetails { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem 1rem; margin: 0; padding-block: 1rem; border-block: 1px dashed var(--cs-border-strong); font-size: .9rem; }
-.ticketDetails dt { color: var(--cs-muted); }
-.ticketDetails dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
-.noticeStack:empty { display: none; }
-.checkoutGrid section { display: grid; gap: 1rem; }
-.lookupPage { max-width: 61rem; margin-inline: auto; }
-.operatorHead { gap: .25rem; padding: 1rem 1.4rem; }
-.operatorHead h1 { font-size: clamp(2rem, 3vw, 2.8rem); }
-.operatorHead p:last-child { font-size: .95rem; }
-.operatorPage:global(.cs-page) { gap: clamp(1.1rem, 1.75vw, 1.75rem); padding-top: 1.5rem; }
-.operatorVenues li { display: flex; gap: 1rem; align-items: center; min-width: 0; padding: .65rem; background: var(--cs-surface); border: 1px solid var(--cs-border); border-radius: var(--cs-radius); }
-.operatorPhoto { width: clamp(4rem, 8vw, 7.5rem); height: 4.75rem; object-fit: cover; border-radius: var(--cs-radius-sm); }
-.operatorVenues h3 { font-size: clamp(1.15rem, 1.6vw, 1.5rem); }
-.adminGrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(16rem, .85fr); grid-template-areas: 'schedule form' 'seats form'; gap: 1.25rem; align-items: start; }
-.schedule { grid-area: schedule; }
-.adminForm { grid-area: form; display: grid; gap: 1rem; }
-.availability { grid-area: seats; display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
-.availability ul { margin-top: 0; }
-:global([id]) { scroll-margin-top: 6rem; }
+
+:global([id]) {
+  scroll-margin-top: 5.5rem;
+}
+
+/* ---------- responsive breakpoints ---------- */
 
 @media (max-width: 76rem) {
-  .adminGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'schedule schedule' 'seats form'; }
+  .adminGrid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(17.5rem, 0.9fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'schedule create'
+      'availability theatres';
+  }
+
+  .operatorVenues {
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
 }
+
 @media (max-width: 54rem) {
-  .seatLayout, .checkoutGrid { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: static; }
-  .seatHint { display: block; margin-bottom: .6rem; }
+  .seatHint {
+    display: block;
+  }
 }
+
+@media (max-width: 48rem) {
+  .adminGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'schedule'
+      'create'
+      'availability'
+      'theatres';
+  }
+
+  .schedule :global(.cs-table-wrap) {
+    border: 0;
+    background: transparent;
+  }
+
+  .schedule table,
+  .schedule tbody,
+  .schedule tr {
+    display: block;
+  }
+
+  .schedule thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+
+  .schedule tbody tr {
+    padding: 0.65rem 0.75rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--cs-border);
+    border-radius: var(--cs-radius-sm);
+    background: var(--cs-surface-warm);
+  }
+
+  .schedule tbody td {
+    display: grid;
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    align-items: baseline;
+    justify-items: start;
+    padding: 0.16rem 0;
+    border: 0;
+  }
+
+  .schedule td::before {
+    content: attr(data-label);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--cs-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
 @media (max-width: 42rem) {
-  .adminGrid { grid-template-columns: minmax(0,1fr); grid-template-areas: 'schedule' 'form' 'seats'; }
-  .venueGrid, .operatorVenues { grid-template-columns: minmax(0,1fr); }
-  .hero { min-height: 21rem; align-items: flex-end; padding: 1.35rem; background-image: linear-gradient(90deg, #ffe6cf 12%, #ffe6cfe8 48%, #ffe6cf28), url('/images/masthead.webp'); background-position: 72% center; }
-  .heroCopy { gap: .75rem; max-width: 88%; }
-  .heroTitle { font-size: clamp(2.7rem, 12.4vw, 3.45rem); }
-  .heroCopy p { font-size: .96rem; }
-  .venueHeader { grid-template-columns: minmax(0,1fr); }
-  .venueHeaderPhoto { grid-row: 1; height: 8rem; min-height: 0; }
-  .showCard { grid-template-columns: minmax(0,1fr); }
-  .showActions { justify-content: start; }
-  .schedule :global(.cs-table-wrap) { border: 0; }
-  .schedule table, .schedule tbody, .schedule tr { display: block; }
-  .schedule thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
-  .schedule tbody tr { padding-block: .65rem; border-top: 1px dashed var(--cs-border-strong); }
-  .schedule tbody td { display: grid; grid-template-columns: 4.5rem minmax(0,1fr); align-items: baseline; justify-items: start; padding: .15rem 0; border: 0; }
-  .schedule td::before { content: attr(data-label); font-size: .8rem; font-weight: 600; color: var(--cs-muted); }
+  .venueRow {
+    padding: 0.45rem 0.55rem;
+  }
+
+  .operatorVenues {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

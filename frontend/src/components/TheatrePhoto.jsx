@@ -5,6 +5,6 @@ const photos = {
   grand: '/images/marquee.webp',
 }
 
-export function TheatrePhoto({ slug, className }) {
-  return <img className={className} src={photos[slug] ?? '/images/auditorium.webp'} alt="" />
+export function TheatrePhoto({ slug, imageUrl, className }) {
+  return <img className={className} src={imageUrl ?? photos[slug] ?? '/images/auditorium.webp'} alt="" />
 }

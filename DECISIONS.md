@@ -56,7 +56,7 @@ The sections below give the reasoning and the alternatives for each major choice
 - *Current pointer only, history derived from a status audit log:* possible, but `BookingSeat` doubles as the idempotency replay evidence (`_check_replay()` at services.py lines 57–60 compares the historical set), so it earns its place in the primary design.
 - *History table plus a "released" flag on the pointer:* rejected; the nullable pointer plus effective-status computation already answers "is this seat free" without a flag to keep in sync.
 
-**Consequence.** Confirmations — and their later cancellations — keep their seats in phone lookup for as long as the data lives (`api.lookup`, `backend/config/api.py` lines 170–176). Only confirmation records a phone, so that is the full extent of phone coverage; expired holds never appear in lookup and are reachable only by reference, where they read as `expired`. Independently of lookup, a stale cancellation can never clear a newer allocation's pointer — proven at tests.py lines 107–124.
+**Consequence.** Confirmed and cancelled bookings keep their seats in phone lookup for as long as the data lives (`lookup` in `backend/config/api.py`). Confirmation records the phone. Expired holds remain reachable only by reference and read as `expired`. Booking tests verify that a stale cancellation cannot clear a newer allocation's pointer.
 
 ## 5. Three services (required) — and what about them is a choice
 
@@ -88,7 +88,7 @@ The sections below give the reasoning and the alternatives for each major choice
 
 **Requirement.** A `Theatre` is one fixed hall, and its layout is fixed after creation: `Seat` rows are written once (by the seed's `get_or_create` loop, `backend/theatres/management/commands/seed_demo.py` lines 24–29) and the application offers no path that edits or deletes them afterwards.
 
-**Decision.** The *choice* is the snapshot inventory model: every `Show` copies the current layout into `ShowSeat` inventory at creation (`Show.create_with_inventory()`, `backend/theatres/models.py` lines 40–48). Note that `PROTECT` (theatres/models.py line 14; bookings/models.py lines 13, 28–29, 37–38) prevents Django from *deleting* referenced rows — it does not prevent updates; what actually keeps a layout fixed is that no editing path exists.
+**Decision.** Every `Show` copies the current layout into `ShowSeat` inventory at creation in `Show.create_with_inventory()`. Django's `PROTECT` prevents deletion of referenced rows. The only theatre update in the operator panel replaces the image, so the layout stays fixed.
 
 **Alternatives and tradeoffs.**
 - *Multiple screens per theatre with per-screen layouts:* more realistic for a cinema chain, but doubles the model graph (Screen, per-screen seats, per-show-per-screen inventory) for zero teaching value in the booking transactions, which are the actual hard part — and it would depart from the required one-hall model.
@@ -98,7 +98,7 @@ The sections below give the reasoning and the alternatives for each major choice
 
 ## 8. The seat cap: why 1–8
 
-**Decision.** One booking holds between one and eight distinct seats. Enforced in one place on the API (`backend/config/api.py` line 145: `not 1 <= len(ids) <= 8`, plus distinctness and positive-integer checks) and mirrored for the UI in `frontend/src/config.js` line 16 (`MAX_SEATS_PER_BOOKING = 8`), which `SeatMapPage` uses for its selection limit and badge.
+**Decision.** One booking holds between one and eight distinct seats. The API enforces this in `holds` in `backend/config/api.py`. `SeatMapPage` uses `MAX_SEATS_PER_BOOKING` in `frontend/src/config.js` for the selection limit.
 
 **Origin and tradeoffs.** The assignment text did not demand eight — it demanded a booking flow with holds. The cap is a deliberate product rule, chosen because: it is large enough for a family, small enough that one transaction's row-lock set stays tiny; it bounds the blast radius of any single conflict (at most eight seats roll back); and it keeps the "distinct seats" check (no double-clicking the same seat into one hold) trivial to validate in one expression.
 
@@ -111,7 +111,7 @@ Note the rule's exact shape: **1–8, distinct, non-adjacent allowed** (`docs/co
 
 ## 9. Date and time zone behaviour
 
-**Decision.** `USE_TZ = True` with `TIME_ZONE = "Asia/Kolkata"` (`backend/config/settings.py` lines 40–41); PostgreSQL stores UTC. Show start times *must* carry an explicit offset on the way in — `Show.clean()` (`backend/theatres/models.py` lines 36–38) and the operator endpoint (`backend/config/api.py` lines 205–212) both reject offset-less values, and the operator POST also rejects past start times. The frontend renders everything in `Asia/Kolkata` via `frontend/src/config.js` lines 4–5. The seed builds tomorrow's shows with `timezone.make_aware(...)` in the local zone (seed_demo.py line 30).
+**Decision.** `USE_TZ = True` with `TIME_ZONE = "Asia/Kolkata"`. PostgreSQL stores UTC. `Show.clean()` and the operator endpoint require an explicit offset, and the operator POST requires a future start. The frontend groups dates and displays times in `Asia/Kolkata` using `frontend/src/config.js`. The seed builds tomorrow's shows with `timezone.make_aware(...)` in the local zone.
 
 **Alternatives and tradeoffs.**
 - *Naive local datetimes everywhere:* simplest to read, but breaks the moment a show is created from a different zone, and "which midnight?" becomes unanswerable.
@@ -141,3 +141,29 @@ Corrections made along the way, with evidence in the local commit history:
 - **`3b16bf2`** and **`f357eee`** — the frontend `getShow` fix and its tests. The early failure mode was a raw `TypeError` (`shows.find` called on a substitute for a failed theatre list), not a returned `show_not_found`. The released walk uses `Promise.allSettled`, returns a match from any successful list, and when no match is found but part of the catalogue could not be loaded, it preserves the underlying error and prefers retryable failures; only a fully loaded catalogue with no match produces `show_not_found`.
 - **`1da0f02`** — a documentation bullet originally written from the pre-fix tree, corrected against the released code after verification of the fix commits.
 - **`b92abe9`** — the interview practice guide and the move of this record to the repository root, reviewed again before integration.
+
+## 12. Share movie artwork across showtimes
+
+The December 7 redesign request adds optional movie posters, movie banners and theatre images. `Movie` owns both movie images, and `Theatre` owns its image. A data migration associates existing shows with a movie by a normalized title key. Each show keeps its display title, and booking APIs add artwork URLs alongside existing fields. The key intentionally treats case and whitespace variants as one title. Two distinct releases with identical titles would need a separate identity field in a future catalogue.
+
+Storing files on every show would simplify the first upload but would require multiple writes for a replacement and allow different showtimes to drift. A full movie catalogue with editing, release years and a dedicated management page would support remakes, but the current operator workflow needs only show creation and artwork changes. The shared record adds that capability with one relation and no new screen.
+
+The operator creates the show and its seat inventory via the existing JSON endpoint, then saves or replaces artwork via multipart requests. A failed upload can be corrected using the existing movie ID. The browser previews a local file and Django validates the actual image bytes, bounds the input, and stores the result under a generated filename. Check both failure recovery and shared identity with two same-title shows and a rejected replacement.
+
+PostgreSQL keeps the association and the media volume keeps the files. Compose can recreate Django independently of those volumes. Use a same-origin media URL through Vite so browsers can show the same artwork on the theatre list, schedule, and ticket. Check persistence by fetching the uploaded file again after recreating the backend container.
+
+## 13. Ticket and redesign scope
+
+The owner supplied the new visual reference. The homepage, schedule, operator and checkout use its warmer palette, larger imagery and compact panels. The seat map preserves a three-column workspace at desktop widths and stacks its controls on narrow screens. The interface groups shows by date in the cinema's timezone and only displays movie information supplied by the API.
+
+The confirmed ticket QR encodes the exact full booking UUID as text. An independent decoder can compare the rendered QR payload with the booking response and visible reference. The QR helps copy the reference. Admission verification would require a separate authorization and redemption workflow and is outside this assignment. Lookup and cancellation still use the original phone number.
+
+The redesign was coordinated in Codex with separate Orchestrator workers for the frontend, backend and browser QA. The owner makes the final visual acceptance decision.
+
+## 14. Upload controls and the final freeze
+
+The first artwork implementation used the browser's default file inputs. The owner judged the functionality correct but the presentation unfinished, so the operator panel now uses custom upload slots in `frontend/src/components/ArtworkEditor.jsx`: drag-and-drop with keyboard and click fallbacks, a preview frame at the slot's real aspect ratio, the selected filename and size, Replace and Remove actions, a spinner while the PATCH upload runs, and inline validation per slot. The native file input remains in the DOM, visually hidden, because the browser's picker is still the most accessible way to browse files.
+
+The preview aspect ratios follow where each image is actually rendered: 2:3 for posters because the ticket clips them that way, a wide 16:7 band for banners, and 3:2 for theatre images to match venue cards. Validation and the multipart contract are unchanged from section 12; only the operator-facing controls were restyled. The favicon reuses the ticket glyph from the header brand as an SVG on the cream canvas token, so the browser tab and the app share one mark.
+
+These were the last interface changes. Features and UI are frozen from this point; the remaining work is documentation, integration into the owner's Desktop checkout, and final regression.

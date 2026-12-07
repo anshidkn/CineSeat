@@ -11,7 +11,7 @@ describe('operator panel', () => {
     const { api } = createTestApi()
     renderApp(api, { route: '/admin' })
 
-    expect(await screen.findByRole('heading', { name: 'Upcoming shows' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     expect(await screen.findByText('Film A')).toBeInTheDocument()
 
     const theatre = screen.getByLabelText('Theatre')
@@ -29,7 +29,7 @@ describe('operator panel', () => {
     await user.click(screen.getByRole('button', { name: 'Create show' }))
 
     expect(await screen.findByText('Show created')).toBeInTheDocument()
-    expect(screen.getByRole('cell', { name: 'New Film' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: /New Film/ })).toBeInTheDocument()
     expect(title).toHaveValue('')
     expect(start).toHaveValue('')
 
@@ -78,7 +78,7 @@ describe('operator panel', () => {
     expect(await screen.findByText('Could not load the operator panel')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByRole('heading', { name: 'Upcoming shows' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     expect(screen.getByText('Film A')).toBeInTheDocument()
   })
 

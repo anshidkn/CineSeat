@@ -34,3 +34,10 @@ if (!globalThis.crypto?.randomUUID) {
     },
   })
 }
+
+// jsdom has no blob preview URLs; stub them for upload previews.
+if (!globalThis.URL.createObjectURL) {
+  let blobCounter = 0
+  globalThis.URL.createObjectURL = () => `blob:test-preview-${++blobCounter}`
+  globalThis.URL.revokeObjectURL = () => {}
+}

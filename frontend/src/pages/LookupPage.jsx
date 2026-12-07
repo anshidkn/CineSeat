@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 
 import { useApi } from '../app/ApiContext.jsx'
 import { useDocumentTitle } from '../app/useDocumentTitle.js'
-import { bookingStatusLabel, summarizeSeats } from '../lib/booking.js'
+import { bookingStatusLabel, seatLabels } from '../lib/booking.js'
 import { normalizePhone } from '../lib/phone.js'
 import { formatDateTimeWithZone } from '../lib/time.js'
+import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
-import styles from './pages.module.css'
+import styles from './booking.module.css'
 
 export default function LookupPage() {
   useDocumentTitle('Find a booking')
@@ -47,10 +48,10 @@ export default function LookupPage() {
 
   return (
     <div className={`cs-page ${styles.lookupPage}`}>
-      <div className={styles.bookingHead}>
-        <p className="cs-eyebrow">Bookings</p>
+      <div className={styles.pageBand}>
+        <p className={styles.crumbs}>Bookings / Lookup</p>
         <h1>Find a booking</h1>
-        <p className="cs-lede">
+        <p className={styles.bandLede}>
           Use the phone number from your confirmation to find confirmed and cancelled bookings.
         </p>
       </div>
@@ -75,7 +76,9 @@ export default function LookupPage() {
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               aria-invalid={fieldError ? 'true' : undefined}
-              aria-describedby={fieldError ? 'lookup-phone-error lookup-phone-help' : 'lookup-phone-help'}
+              aria-describedby={
+                fieldError ? 'lookup-phone-error lookup-phone-help' : 'lookup-phone-help'
+              }
             />
             <p className="cs-field__help" id="lookup-phone-help">
               Plain ten-digit Indian numbers are accepted as +91. Include a country code for other
@@ -89,16 +92,17 @@ export default function LookupPage() {
           </div>
           <button
             type="submit"
-            className="cs-button cs-button--primary"
+            className={`cs-button cs-button--primary ${styles.lookupSubmit}`}
             disabled={status === 'loading'}
           >
+            <CinemaIcon name="search" size={16} />
             {status === 'loading' ? 'Searching…' : 'Find bookings'}
           </button>
         </form>
       </section>
 
-      <section aria-labelledby="results-heading">
-        <div className={styles.sectionHead}>
+      <section aria-labelledby="results-heading" className="cs-stack">
+        <div className="cs-cluster cs-cluster--between">
           <h2 id="results-heading">Results</h2>
           {status === 'ready' ? (
             <p className="cs-muted cs-text-sm" role="status" aria-live="polite">
@@ -110,7 +114,7 @@ export default function LookupPage() {
         </div>
 
         {status === 'idle' ? (
-          <EmptyState title="Search with your phone number">
+          <EmptyState title="Search with your phone number" icon="search">
             <p>Results appear here after you search. Your number is never shown in the results.</p>
           </EmptyState>
         ) : null}
@@ -126,7 +130,7 @@ export default function LookupPage() {
         ) : null}
 
         {status === 'ready' && results.length === 0 ? (
-          <EmptyState title="No bookings for that number">
+          <EmptyState title="No bookings for that number" icon="ticket">
             <p>
               Check the number used at confirmation. If you held seats but never confirmed, the hold
               will not appear here.
@@ -137,14 +141,37 @@ export default function LookupPage() {
         {status === 'ready' && results.length > 0 ? (
           <ul className={styles.resultList} aria-label="Booking results">
             {results.map((booking) => (
-              <li key={booking.reference} className={`cs-card ${styles.resultCard}`}>
-                <div className={styles.resultHead}>
+              <li key={booking.reference} className={`cs-card cs-card--flat ${styles.resultCard}`}>
+                <div className={styles.resultMain}>
                   <div className="cs-cluster">
                     <span className={`cs-badge cs-badge--${booking.status}`}>
                       {bookingStatusLabel(booking.status)}
                     </span>
                     <span className={styles.reference}>{booking.reference}</span>
                   </div>
+                  <h3 className={styles.resultTitle}>{booking.show.movie_title}</h3>
+                  <div className={styles.resultMeta}>
+                    <span>{booking.show.theatre_name}</span>
+                    <span>{formatDateTimeWithZone(booking.show.starts_at)}</span>
+                  </div>
+                  <div className={styles.seatChips}>
+                    {seatLabels(booking.seats).map((label) => (
+                      <span key={label} className={styles.seatChip}>
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                  {booking.cancelled_at ? (
+                    <p className="cs-text-sm cs-muted">
+                      Cancelled {formatDateTimeWithZone(booking.cancelled_at)}
+                    </p>
+                  ) : booking.confirmed_at ? (
+                    <p className="cs-text-sm cs-muted">
+                      Confirmed {formatDateTimeWithZone(booking.confirmed_at)}
+                    </p>
+                  ) : null}
+                </div>
+                <div className={styles.resultActions}>
                   <Link
                     to={`/bookings/${encodeURIComponent(booking.reference)}`}
                     className="cs-button cs-button--secondary cs-button--sm"
@@ -153,21 +180,6 @@ export default function LookupPage() {
                     View booking
                   </Link>
                 </div>
-                <h3 className={styles.showTitle}>{booking.show.movie_title}</h3>
-                <div className={styles.showMeta}>
-                  <span>{booking.show.theatre_name}</span>
-                  <span>{formatDateTimeWithZone(booking.show.starts_at)}</span>
-                  <span>{summarizeSeats(booking.seats)}</span>
-                </div>
-                {booking.cancelled_at ? (
-                  <p className="cs-text-sm cs-muted">
-                    Cancelled {formatDateTimeWithZone(booking.cancelled_at)}
-                  </p>
-                ) : booking.confirmed_at ? (
-                  <p className="cs-text-sm cs-muted">
-                    Confirmed {formatDateTimeWithZone(booking.confirmed_at)}
-                  </p>
-                ) : null}
               </li>
             ))}
           </ul>

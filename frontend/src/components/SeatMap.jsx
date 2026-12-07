@@ -14,12 +14,26 @@ function rowLabel(row) {
   return row >= 1 && row <= 26 ? String.fromCharCode(64 + row) : `R${row}`
 }
 
+function hasAisleBefore(column, columnCount) {
+  if (column <= 1) return false
+  if (columnCount >= 12) return (column - 1) % 4 === 0
+  if (columnCount >= 6) return column === Math.floor(columnCount / 2) + 1
+  return false
+}
+
 /**
  * Keyboard-first seat picker. Only one seat is in the tab order at a time;
  * arrows move within the grid, Home/End jump within a row, and Space/Enter
  * toggles an available seat (button semantics).
  */
-export function SeatMap({ seats, selectedIds, onToggle, disabled = false, readOnly = false, label = 'Seat map' }) {
+export function SeatMap({
+  seats,
+  selectedIds,
+  onToggle,
+  disabled = false,
+  readOnly = false,
+  label = 'Seat map',
+}) {
   const ordered = useMemo(
     () => [...seats].sort((a, b) => a.row - b.row || a.column - b.column),
     [seats],
@@ -95,34 +109,30 @@ export function SeatMap({ seats, selectedIds, onToggle, disabled = false, readOn
   }
 
   return (
-    <div className={styles.wrap}>
-      {!readOnly && <p className="cs-visually-hidden" id="seat-map-help">
-        Use the arrow keys to move between seats. Press Home or End to jump within a row. Press
-        Space or Enter to select or deselect an available seat. Unavailable seats are announced
-        and cannot be selected.
-      </p>}
+    <div className={styles.wrap} data-readonly={readOnly ? 'true' : 'false'}>
+      {!readOnly && (
+        <p className="cs-visually-hidden" id="seat-map-help">
+          Use the arrow keys to move between seats. Press Home or End to jump within a row. Press
+          Space or Enter to select or deselect an available seat. Unavailable seats are announced
+          and cannot be selected.
+        </p>
+      )}
       <div className={styles.screen} aria-hidden="true">
-        <span>Screen</span>
+        <span className={styles.screenBar} />
+        <span className={styles.screenCaption}>Screen</span>
       </div>
-      <div className={styles.scroller} tabIndex={readOnly ? 0 : undefined} role={readOnly ? "region" : undefined} aria-label={readOnly ? label : undefined}>
-        <div className={styles.grid} role="group" aria-label={label} aria-describedby={readOnly ? undefined : "seat-map-help"}>
-          <div className={styles.headerRow} aria-hidden="true">
-            <span className={styles.corner} />
-            {Array.from({ length: columnCount }, (_, index) => {
-              const column = index + 1
-              return (
-                <span
-                  key={column}
-                  className={`${styles.colHeader} ${
-                    column > 1 && (column - 1) % 4 === 0 ? styles.aisle : ''
-                  }`}
-                >
-                  {column}
-                </span>
-              )
-            })}
-          </div>
-
+      <div
+        className={styles.scroller}
+        tabIndex={readOnly ? 0 : undefined}
+        role={readOnly ? 'region' : undefined}
+        aria-label={readOnly ? label : undefined}
+      >
+        <div
+          className={styles.grid}
+          role="group"
+          aria-label={label}
+          aria-describedby={readOnly ? undefined : 'seat-map-help'}
+        >
           {rows.map(([row, rowSeats]) => (
             <div key={row} className={styles.row}>
               <span className={styles.rowLabel} aria-hidden="true">
@@ -134,10 +144,16 @@ export function SeatMap({ seats, selectedIds, onToggle, disabled = false, readOn
                 const stateLabel = selected ? 'selected' : STATUS_LABEL[seat.status] ?? seat.status
                 const statusClass = selected ? styles.selected : styles[seat.status] ?? ''
                 const name = `Seat ${seat.label}, ${stateLabel}`
-                const className = `${styles.seat} ${statusClass} ${seat.column > 1 && (seat.column - 1) % 4 === 0 ? styles.aisle : ''}`
+                const className = `${styles.seat} ${statusClass} ${
+                  hasAisleBefore(seat.column, columnCount) ? styles.aisle : ''
+                }`
                 const content = <span className={styles.cushion}>{seat.column}</span>
                 if (readOnly) {
-                  return <span key={seat.id} role="img" aria-label={name} className={className}>{content}</span>
+                  return (
+                    <span key={seat.id} role="img" aria-label={name} className={className}>
+                      {content}
+                    </span>
+                  )
                 }
                 return (
                   <button
@@ -161,6 +177,9 @@ export function SeatMap({ seats, selectedIds, onToggle, disabled = false, readOn
                   </button>
                 )
               })}
+              <span className={`${styles.rowLabel} ${styles.rowLabelEnd}`} aria-hidden="true">
+                {rowLabel(row)}
+              </span>
             </div>
           ))}
         </div>
@@ -176,10 +195,12 @@ export function SeatLegend({ readOnly = false }) {
         <span className={`${styles.swatch} ${styles.available}`} aria-hidden="true" />
         Available
       </li>
-      {!readOnly && <li>
-        <span className={`${styles.swatch} ${styles.selected}`} aria-hidden="true" />
-        Selected
-      </li>}
+      {!readOnly && (
+        <li>
+          <span className={`${styles.swatch} ${styles.selected}`} aria-hidden="true" />
+          Selected
+        </li>
+      )}
       <li>
         <span className={`${styles.swatch} ${styles.held}`} aria-hidden="true" />
         On hold

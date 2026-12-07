@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs>
+    <linearGradient id="cr-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1410"/>
+      <stop offset="1" stop-color="#33241a"/>
+    </linearGradient>
+    <linearGradient id="cr-carpet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a2432"/>
+      <stop offset="1" stop-color="#5c1620"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="220" fill="url(#cr-bg)"/>
+  <polygon points="480,60 720,60 880,220 320,220" fill="url(#cr-carpet)"/>
+  <g stroke="#d8b46a" stroke-width="3" opacity="0.55" fill="none">
+    <path d="M488 96h224M470 130h260M440 168h320M400 200h400"/>
+  </g>
+  <g>
+    <rect x="402" y="40" width="10" height="60" fill="#c9a35a"/>
+    <rect x="788" y="40" width="10" height="60" fill="#c9a35a"/>
+    <circle cx="407" cy="34" r="9" fill="#e2c184"/>
+    <circle cx="793" cy="34" r="9" fill="#e2c184"/>
+    <path d="M407 34c60-46 130-46 193 0" fill="none" stroke="#d8b46a" stroke-width="4"/>
+    <path d="M407 48c64-40 132-40 193 0" fill="none" stroke="#d8b46a" stroke-width="3" opacity="0.6"/>
+  </g>
+  <g fill="#0d0a08" opacity="0.5">
+    <rect x="0" y="0" width="1200" height="8"/>
+  </g>
+</svg>

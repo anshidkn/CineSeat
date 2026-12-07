@@ -64,4 +64,31 @@ describe('booking lookup', () => {
 
     expect(await screen.findByText('No bookings for that number')).toBeInTheDocument()
   })
+
+  it('renders a full UUID reference and long movie title cleanly with accessible booking link', async () => {
+    const user = userEvent.setup()
+    const fullUuid = '550e8400-e29b-41d4-a716-446655440000'
+    const longTitle = 'The Extraordinarily Long Midnight Retrospective Screening of Cinema History'
+    const { api } = createTestApi({
+      seed: {
+        theatres: [{ id: 1, slug: 'grand', name: 'Grand Cinema', layout: { rows: 2, columns: 4 } }],
+        shows: [{ id: 11, theatre_id: 1, movie_title: longTitle, starts_at: '2026-12-06T18:00:00+05:30' }],
+        bookings: [],
+      },
+      referenceFactory: () => fullUuid,
+    })
+    const held = await api.createHold(11, { seatIds: [11001], requestId: 'uuid-lookup' })
+    await api.confirmBooking(held.reference, { name: 'Asha Rao', phone: '9876543210' })
+
+    renderApp(api, { route: '/lookup' })
+    await user.type(screen.getByLabelText('Phone number'), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Find bookings' }))
+
+    expect(await screen.findByText(fullUuid)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: longTitle })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `View booking ${fullUuid}` })).toHaveAttribute(
+      'href',
+      `/bookings/${fullUuid}`,
+    )
+  })
 })

@@ -1,8 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import jsQR from 'jsqr'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { createTestApi, MINUTE } from '../test/testApi.js'
+import { createTestApi, BASE, HOUR, MINUTE } from '../test/testApi.js'
+import { formatTime, toIsoWithOffset } from '../lib/time.js'
 import { renderApp } from '../test/renderApp.jsx'
 
 describe('customer booking flow', () => {
@@ -15,11 +17,12 @@ describe('customer booking flow', () => {
 
     await user.click(screen.getByRole('link', { name: /View shows at Grand Cinema/i }))
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Grand Cinema' }),
+      await screen.findByRole('heading', { level: 1, name: 'Showtimes at Grand Cinema' }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: /Choose seats for Film A/i }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Film A' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose your seats' })).toBeInTheDocument()
+    expect(screen.getAllByText('Film A').length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: 'Seat A1, available' }))
     await user.click(screen.getByRole('button', { name: 'Seat A2, available' }))
@@ -28,7 +31,7 @@ describe('customer booking flow', () => {
       'true',
     )
 
-    await user.click(screen.getByRole('button', { name: /Hold 2 seats for 5 minutes/i }))
+    await user.click(screen.getByRole('button', { name: /Hold seats for 5 minutes/i }))
 
     expect(await screen.findByRole('heading', { name: 'Confirm your seats' })).toBeInTheDocument()
     expect(screen.getByText('Time left to confirm')).toBeInTheDocument()
@@ -53,7 +56,8 @@ describe('customer booking flow', () => {
     const { api } = createTestApi()
     renderApp(api, { route: '/shows/11' })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Film A' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose your seats' })).toBeInTheDocument()
+    expect(screen.getAllByText('Film A').length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: 'Seat A1, available' }))
     await user.click(screen.getByRole('button', { name: 'Seat A2, available' }))
@@ -61,7 +65,7 @@ describe('customer booking flow', () => {
     await api.createHold(11, { seatIds: [11001], requestId: 'another-customer' })
     const holdSpy = vi.spyOn(api, 'createHold')
 
-    await user.click(screen.getByRole('button', { name: /Hold 2 seats for 5 minutes/i }))
+    await user.click(screen.getByRole('button', { name: /Hold seats for 5 minutes/i }))
 
     expect(await screen.findByText('Some seats were taken first')).toBeInTheDocument()
     expect(await screen.findByText(/A2 is still selected/)).toBeInTheDocument()
@@ -72,7 +76,7 @@ describe('customer booking flow', () => {
     expect(within(selection).getByText('A2')).toBeInTheDocument()
 
     const firstAttempt = holdSpy.mock.calls[0][1]
-    await user.click(screen.getByRole('button', { name: /Hold 1 seat for 5 minutes/i }))
+    await user.click(screen.getByRole('button', { name: /Hold seats for 5 minutes/i }))
     await waitFor(() => expect(holdSpy).toHaveBeenCalledTimes(2))
     expect(holdSpy.mock.calls[1][1].requestId).not.toBe(firstAttempt.requestId)
   })
@@ -144,5 +148,104 @@ describe('customer booking flow', () => {
       await screen.findByRole('heading', { name: 'This booking is cancelled' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Hold cancelled')).toBeInTheDocument()
+  })
+
+  it('renders a confirmed ticket stub cleanly for a full UUID reference and long movie title', async () => {
+    const fullUuid = '550e8400-e29b-41d4-a716-446655440000'
+    const longTitle = 'The Extraordinarily Long Midnight Retrospective Screening of Cinema History'
+    const { api } = createTestApi({
+      seed: {
+        theatres: [{ id: 1, slug: 'grand', name: 'Grand Cinema', layout: { rows: 2, columns: 4 } }],
+        shows: [{ id: 11, theatre_id: 1, movie_title: longTitle, starts_at: '2026-12-06T18:00:00+05:30' }],
+        bookings: [],
+      },
+      referenceFactory: () => fullUuid,
+    })
+    const held = await api.createHold(11, { seatIds: [11001, 11002], requestId: 'uuid-stub' })
+    await api.confirmBooking(held.reference, { name: 'Asha Rao', phone: '9876543210' })
+
+    renderApp(api, { route: `/bookings/${fullUuid}` })
+
+    expect(await screen.findByRole('heading', { name: 'Booking confirmed' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: longTitle })).toBeInTheDocument()
+    expect(screen.getByText(fullUuid)).toBeVisible()
+    const svg = screen.getByRole('img', { name: 'Booking reference QR code' })
+    const modules = Number(svg.getAttribute('viewBox').split(' ')[2])
+    const scale = 4
+    const width = modules * scale
+    const pixels = new Uint8ClampedArray(width * width * 4).fill(255)
+    // Rasterize the SVG's dark horizontal module runs on its white quiet zone.
+    const runs = svg.querySelector('path:last-child').getAttribute('d')
+    for (const match of runs.matchAll(/M(\d+)[ ,](\d+)\s*h(\d+)v1H\d+z/g)) {
+      const [x, y, length] = match.slice(1).map(Number)
+      for (let row = y * scale; row < (y + 1) * scale; row++) {
+        for (let col = x * scale; col < (x + length) * scale; col++) {
+          const offset = (row * width + col) * 4
+          pixels.fill(0, offset, offset + 3)
+        }
+      }
+    }
+    expect(jsQR(pixels, width, width)?.data).toBe(fullUuid)
+    expect(screen.getByRole('link', { name: 'Book another show' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Look up this booking' })).toHaveAttribute('href', '/lookup')
+  })
+
+  it('lists the film’s other showtimes with the current one marked and a closed pill greyed', async () => {
+    const iso = (ms) => toIsoWithOffset(ms)
+    const current = iso(BASE + 2 * HOUR)
+    const earlier = iso(BASE + 1 * HOUR)
+    const closed = iso(BASE - 4 * MINUTE)
+    const otherFilm = iso(BASE + 4 * HOUR)
+    const { api } = createTestApi({
+      seed: {
+        theatres: [
+          { id: 1, slug: 'grand', name: 'Grand Cinema', layout: { rows: 2, columns: 4 } },
+        ],
+        shows: [
+          { id: 11, theatre_id: 1, movie_title: 'Film A', starts_at: current },
+          { id: 14, theatre_id: 1, movie_title: 'Film A', starts_at: earlier },
+          { id: 15, theatre_id: 1, movie_title: 'Film A', starts_at: closed },
+          { id: 12, theatre_id: 1, movie_title: 'Film B', starts_at: otherFilm },
+        ],
+        bookings: [],
+      },
+    })
+    renderApp(api, { route: '/shows/11' })
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Choose your seats' }),
+    ).toBeInTheDocument()
+
+    // A bookable showtime of the same film links to its own seat map.
+    const earlierPill = await screen.findByRole('link', {
+      name: new RegExp(`${formatTime(earlier)} IST`),
+    })
+    expect(earlierPill).toHaveAttribute('href', '/shows/14')
+
+    // The current showtime is marked with a check and is never a link.
+    const currentPill = screen.getByText(`${formatTime(current)} IST`)
+    expect(currentPill.closest('a')).toBeNull()
+    expect(currentPill.querySelector('svg')).toBeTruthy()
+
+    // A closed showtime is greyed with the real cutoff reason, never a link.
+    const closedPill = screen.getByText(`${formatTime(closed)} IST`)
+    expect(closedPill.closest('a')).toBeNull()
+    expect(screen.getByTitle('Holds close five minutes before showtime')).toBeInTheDocument()
+
+    // A different film's showtime never leaks into this film's context list.
+    expect(screen.queryByText(`${formatTime(otherFilm)} IST`)).toBeNull()
+  })
+
+  it('renders a held seat as on hold with the four-state legend on the seat page', async () => {
+    const { api } = createTestApi()
+    await api.createHold(11, { seatIds: [11001], requestId: 'held-state-render' })
+    renderApp(api, { route: '/shows/11' })
+
+    const heldSeat = await screen.findByRole('button', { name: 'Seat A1, on hold' })
+    expect(heldSeat).toHaveAttribute('aria-disabled', 'true')
+    expect(heldSeat.className).toContain('held')
+
+    const legend = screen.getByRole('list', { name: 'Seat legend' })
+    expect(within(legend).getAllByRole('listitem')).toHaveLength(4)
   })
 })

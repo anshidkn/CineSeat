@@ -1,55 +1,99 @@
 :root {
   color-scheme: light;
 
-  --cs-bg: #fbf8f4;
-  --cs-surface: #fffdfa;
+  /* v2 — warm blush canvas, white hairline surfaces (reference palette) */
+  --cs-bg: #fdf3f0;
+  --cs-bg-blush: #fbeae6;
+  --cs-surface: #ffffff;
   --cs-surface-raised: #ffffff;
-  --cs-surface-alt: #f5eee7;
-  --cs-ink: #2d2329;
-  --cs-ink-soft: #55434a;
-  --cs-muted: #6e6064;
-  --cs-border: #e6dbd4;
-  --cs-border-strong: #bcaaa3;
+  --cs-surface-alt: #f6efe9;
+  --cs-surface-warm: #fdf8f4;
 
+  /* Typography & ink hierarchy — v2 quiet greys, navy-leaning ink */
+  --cs-ink: #23201d;
+  --cs-ink-soft: #50483f;
+  --cs-muted: #6f675f;
+  --cs-navy: #2b3442;
+
+  /* Hairline borders */
+  --cs-border: #e4ddd4;
+  --cs-border-strong: #c8b8ab;
+
+  /* Coral primary — fill + border + check selection language, never big type */
   --cs-accent: #ac3d35;
-  --cs-accent-strong: #85322f;
-  --cs-accent-soft: #fae2da;
+  --cs-accent-hover: #933029;
+  --cs-accent-strong: #7c2b24;
+  --cs-accent-soft: #f6e8e6;
+  --cs-accent-tint: #fdf3f0;
   --cs-on-accent: #ffffff;
 
-  --cs-success: #23624a;
-  --cs-success-soft: #dcefe5;
-  --cs-warning: #7d5410;
-  --cs-warning-soft: #f8ecd2;
-  --cs-danger: #8a1f24;
-  --cs-danger-soft: #f7dcde;
+  /* Reference selection pair: pink fill + coral border */
+  --cs-select-fill: #fdeee9;
+  --cs-select-border: #ac3d35;
 
-  --cs-seat-free: #eff4f3;
-  --cs-seat-free-border: #678080;
-  --cs-seat-held: #ffdda1;
-  --cs-seat-held-border: #936019;
-  --cs-seat-booked: #566277;
-  --cs-seat-booked-border: #394151;
-  --cs-seat-selected: #ac3d35;
-  --cs-seat-selected-border: #85322f;
+  /* Amber hold states */
+  --cs-warning: #b7791f;
+  --cs-warning-soft: #fdf3d8;
+  --cs-warning-border: #e7c97e;
 
-  --cs-focus: #1f5f8b;
+  /* Semantic statuses with high-contrast text/surface pairs */
+  --cs-success: #1b6546;
+  --cs-success-soft: #e2f3ea;
+  --cs-success-border: #aad6bf;
+  --cs-danger: #9e2127;
+  --cs-danger-soft: #fde7e8;
+  --cs-danger-border: #ebb3b6;
+  --cs-info: #1d4f73;
+  --cs-info-soft: #ebf3fa;
+  --cs-info-border: #bdd4e7;
 
-  --cs-radius-sm: 6px;
+  /* Seat state tokens — reference values, four states only (no cancelled-X) */
+  --cs-seat-free: #faf8f5;
+  --cs-seat-free-border: #bdb8b5;
+  --cs-seat-free-text: #2a394a;
+
+  --cs-seat-selected: #a63329;
+  --cs-seat-selected-border: #8d2a22;
+  --cs-seat-selected-text: #ffffff;
+
+  --cs-seat-held: #f6c453;
+  --cs-seat-held-border: #9c6514;
+  --cs-seat-held-text: #4c2f06;
+
+  --cs-seat-booked: #a9b0bb;
+  --cs-seat-booked-border: #8a92a0;
+  --cs-seat-booked-text: #3f4854;
+
+  --cs-focus: #1d5b88;
+
+  /* Screen bar geometry for the seat workspace */
+  --cs-screen-bar: #9aa4b2;
+
+  /* Compact rounded radii — hairline cards, never excessive rounding */
+  --cs-radius-xs: 6px;
+  --cs-radius-sm: 10px;
   --cs-radius: 12px;
-  --cs-radius-lg: 20px;
+  --cs-radius-lg: 14px;
+  --cs-radius-xl: 16px;
   --cs-radius-pill: 999px;
 
-  --cs-shadow: 0 1px 2px rgba(37, 32, 31, 0.06), 0 10px 28px rgba(37, 32, 31, 0.06);
-  --cs-shadow-strong: 0 18px 48px rgba(37, 32, 31, 0.16);
+  /* Soft layered shadows */
+  --cs-shadow-xs: 0 1px 2px rgba(35, 32, 29, 0.05);
+  --cs-shadow: 0 1px 2px rgba(35, 32, 29, 0.04), 0 6px 18px rgba(68, 42, 36, 0.06);
+  --cs-shadow-hover: 0 2px 8px rgba(35, 32, 29, 0.06), 0 10px 24px rgba(68, 42, 36, 0.09);
+  --cs-shadow-strong: 0 18px 46px rgba(35, 32, 29, 0.18);
 
+  /* Typography roles — sans-first; serif only for tiny brand moments */
   --cs-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --cs-font-serif: 'Georgia', 'Times New Roman', serif;
+  --cs-font-display: 'Georgia', 'Times New Roman', serif;
+  --cs-font-serif: var(--cs-font-display);
   --cs-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
-  --cs-container: 80rem;
-  --cs-page-gap: clamp(1.5rem, 3vw, 2.8rem);
-  --cs-panel-pad: clamp(1.15rem, 2vw, 1.85rem);
-  --cs-motion: 160ms;
+  /* Shared compact spacing rhythm */
+  --cs-container: 78rem;
+  --cs-page-gap: clamp(0.85rem, 1.6vw, 1.25rem);
+  --cs-panel-pad: clamp(0.85rem, 1.4vw, 1.15rem);
+  --cs-motion: 150ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

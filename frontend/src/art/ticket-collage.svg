@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" role="img">
+  <rect width="1200" height="220" fill="#efe0cd"/>
+  <g>
+    <g transform="rotate(-8 300 110)">
+      <rect x="140" y="60" width="300" height="104" rx="10" fill="#d8556a"/>
+      <path d="M380 60v104" stroke="#efe0cd" stroke-width="4" stroke-dasharray="8 7"/>
+      <rect x="160" y="86" width="120" height="14" rx="4" fill="#f7ead9" opacity="0.9"/>
+      <rect x="160" y="112" width="170" height="8" rx="4" fill="#f7ead9" opacity="0.6"/>
+    </g>
+    <g transform="rotate(6 760 120)">
+      <rect x="580" y="70" width="330" height="110" rx="10" fill="#31517a"/>
+      <path d="M850 70v110" stroke="#efe0cd" stroke-width="4" stroke-dasharray="8 7"/>
+      <rect x="602" y="98" width="140" height="14" rx="4" fill="#e6eef7" opacity="0.9"/>
+      <rect x="602" y="126" width="190" height="8" rx="4" fill="#e6eef7" opacity="0.6"/>
+    </g>
+    <g transform="rotate(-4 1050 160)">
+      <rect x="900" y="118" width="260" height="86" rx="10" fill="#b8823f"/>
+      <path d="M1110 118v86" stroke="#efe0cd" stroke-width="4" stroke-dasharray="7 6"/>
+      <rect x="918" y="140" width="100" height="12" rx="4" fill="#f7ead9" opacity="0.9"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#cbb391" stroke-width="3" opacity="0.8">
+    <path d="M40 30h1120M40 208h1120" stroke-dasharray="2 10"/>
+  </g>
+</svg>

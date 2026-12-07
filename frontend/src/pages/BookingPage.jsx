@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Link, useParams } from 'react-router-dom'
 
 import { useApi } from '../app/ApiContext.jsx'
@@ -9,15 +10,18 @@ import {
   bookingStatusLabel,
   canCancelBooking,
   effectiveBookingStatus,
+  seatLabels,
   summarizeSeats,
 } from '../lib/booking.js'
+import { movieBackdrop } from '../lib/artwork.js'
 import { normalizePhone } from '../lib/phone.js'
 import { formatDateTimeWithZone } from '../lib/time.js'
+import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { Countdown } from '../components/Countdown.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
-import styles from './pages.module.css'
+import styles from './booking.module.css'
 
 export default function BookingPage() {
   const { reference } = useParams()
@@ -211,6 +215,7 @@ export default function BookingPage() {
 
   const show = booking.show
   const seatSummary = summarizeSeats(booking.seats)
+  const seatChipLabels = seatLabels(booking.seats)
   const retryAction =
     notice?.retry === 'confirm' ? (
       <button
@@ -231,25 +236,27 @@ export default function BookingPage() {
     ) : null
 
   return (
-    <div className="cs-page">
-      <div className={`cs-cluster cs-cluster--between ${styles.bookingHead}`}>
-        <div className="cs-stack" style={{ '--stack-gap': '0.4rem' }}>
+    <div className={`cs-page ${styles.bookingPage}`}>
+      {status !== 'confirmed' && <div className={styles.headBand}>
+        <div className={styles.pageBand}>
           <Link to="/" className={styles.backLink}>
             ← All theatres
           </Link>
-          <p className="cs-eyebrow">Booking</p>
-          <h1>{show.movie_title}</h1>
-          <p className="cs-muted">
-            {show.theatre_name} · {formatDateTimeWithZone(show.starts_at)}
+          <h1>{held ? 'Confirm your seats' : show.movie_title}</h1>
+          <p className={styles.bandLede}>
+            {held ? 'Confirm with your name and phone number before the hold expires.' : show.theatre_name + ' · ' + formatDateTimeWithZone(show.starts_at)}
           </p>
         </div>
-        <div className="cs-cluster">
+        <div className={styles.headSide}>
           <span className={`cs-badge cs-badge--${status}`}>{bookingStatusLabel(status)}</span>
-          <Link to="/lookup" className="cs-button cs-button--ghost cs-button--sm">
-            Find another booking
-          </Link>
+          {held ? (
+            <span className={styles.headCountdown}>
+              <CinemaIcon name="clock" size={14} />
+              <Countdown expiresAt={booking.expires_at} serverTime={booking.server_time} />
+            </span>
+          ) : null}
         </div>
-      </div>
+      </div>}
 
       <div className={styles.noticeStack} aria-live="polite">
         {notice ? (
@@ -264,127 +271,145 @@ export default function BookingPage() {
         ) : null}
         {resource.error && booking ? (
           <StatusBanner tone="warning" title="Could not refresh this booking" action={null}>
-            Showing the last known state. <button type="button" className="cs-button cs-button--ghost cs-button--sm" onClick={resource.retry}>Refresh</button>
+            Showing the last known state.{' '}
+            <button
+              type="button"
+              className="cs-button cs-button--ghost cs-button--sm"
+              onClick={resource.retry}
+            >
+              Refresh
+            </button>
           </StatusBanner>
         ) : null}
       </div>
 
-      <div className={styles.checkoutGrid}>
-        <div className="cs-stack" style={{ '--stack-gap': '1.25rem' }}>
+      <div className={held || status === 'confirmed' ? styles.primaryColumn : styles.checkoutGrid}>
+        <div className="cs-stack" style={{ '--stack-gap': '1.1rem' }}>
           {held ? (
-            <section className="cs-card" aria-labelledby="confirm-heading">
-              <div className="cs-cluster cs-cluster--between">
-                <div className="cs-stack" style={{ '--stack-gap': '0.25rem' }}>
-                  <h2 id="confirm-heading">Confirm your seats</h2>
-                  <p className="cs-muted cs-text-sm">
-                    Seats are only yours once you confirm with your name and phone number.
-                  </p>
-                </div>
-                <Countdown expiresAt={booking.expires_at} serverTime={booking.server_time} />
-              </div>
-
+            <section className="cs-card" aria-label="Confirmation details">
               <form className={styles.formCard} onSubmit={openConfirm} noValidate>
-                <div className="cs-field">
-                  <label className="cs-field__label" htmlFor="confirm-name">
-                    Full name
-                  </label>
-                  <input
-                    id="confirm-name"
-                    className="cs-input"
-                    name="name"
-                    autoComplete="name"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    aria-invalid={confirmErrors.name ? 'true' : undefined}
-                    aria-describedby={confirmErrors.name ? 'confirm-name-error' : undefined}
-                  />
-                  {confirmErrors.name ? (
-                    <p className="cs-field__error" id="confirm-name-error">
-                      {confirmErrors.name}
+                <div className={styles.checkoutFields}>
+                  <div className="cs-field">
+                    <label className="cs-field__label" htmlFor="confirm-name">
+                      Full name
+                    </label>
+                    <input
+                      id="confirm-name"
+                      className="cs-input"
+                      required
+                      name="name"
+                      autoComplete="name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      aria-invalid={confirmErrors.name ? 'true' : undefined}
+                      aria-describedby={confirmErrors.name ? 'confirm-name-error' : undefined}
+                    />
+                    {confirmErrors.name ? (
+                      <p className="cs-field__error" id="confirm-name-error">
+                        {confirmErrors.name}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="cs-field">
+                    <label className="cs-field__label" htmlFor="confirm-phone">
+                      Phone number
+                    </label>
+                    <input
+                      required
+                      id="confirm-phone"
+                      className="cs-input"
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      aria-invalid={confirmErrors.phone ? 'true' : undefined}
+                      aria-describedby={
+                        confirmErrors.phone
+                          ? 'confirm-phone-error confirm-phone-help'
+                          : 'confirm-phone-help'
+                      }
+                    />
+                    <p className="cs-field__help" id="confirm-phone-help">
+                      Use a 10-digit Indian mobile or include a country code.
                     </p>
-                  ) : null}
+                    {confirmErrors.phone ? (
+                      <p className="cs-field__error" id="confirm-phone-error">
+                        {confirmErrors.phone}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
 
-                <div className="cs-field">
-                  <label className="cs-field__label" htmlFor="confirm-phone">
-                    Phone number
-                  </label>
-                  <input
-                    id="confirm-phone"
-                    className="cs-input"
-                    name="phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    aria-invalid={confirmErrors.phone ? 'true' : undefined}
-                    aria-describedby={
-                      confirmErrors.phone ? 'confirm-phone-error confirm-phone-help' : 'confirm-phone-help'
-                    }
-                  />
-                  <p className="cs-field__help" id="confirm-phone-help">
-                    Use a 10-digit Indian mobile or include a country code. We only use it to find
-                    and cancel this booking.
-                  </p>
-                  {confirmErrors.phone ? (
-                    <p className="cs-field__error" id="confirm-phone-error">
-                      {confirmErrors.phone}
-                    </p>
-                  ) : null}
+                <dl className={styles.selectionSummary}>
+                  <div><dt>Your selection</dt><dd className={styles.seatChips}>
+                    {seatChipLabels.map((label) => <span key={label} className={styles.seatChip}>{label}</span>)}
+                  </dd></div>
+                  <div><dt>Film</dt><dd>{show.movie_title}</dd></div>
+                  <div><dt>Theatre</dt><dd>{show.theatre_name}</dd></div>
+                  <div><dt>Showtime</dt><dd>{formatDateTimeWithZone(show.starts_at)}</dd></div>
+                </dl>
+                <div className={styles.checkoutActions}>
+                  <button type="submit" className="cs-button cs-button--primary">
+                    Review and confirm
+                  </button>
+                  <button
+                    type="button"
+                    className="cs-button cs-button--secondary"
+                    onClick={openCancel}
+                  >
+                    Cancel hold
+                  </button>
                 </div>
-
-                <button type="submit" className="cs-button cs-button--primary">
-                  Review and confirm
-                </button>
               </form>
-
-              <hr className="cs-divider cs-hr-space" />
-              <div className="cs-cluster cs-cluster--between">
-                <p className="cs-text-sm cs-muted">Changed your mind?</p>
-                <button
-                  type="button"
-                  className="cs-button cs-button--danger cs-button--sm"
-                  onClick={openCancel}
-                >
-                  Cancel hold
-                </button>
-              </div>
             </section>
           ) : null}
 
           {status === 'confirmed' ? (
-            <section className={`cs-card ${styles.successPanel}`} aria-labelledby="confirmed-heading">
-              <h2 id="confirmed-heading">Booking confirmed</h2>
-              <p>
-                {seatSummary} at {show.theatre_name}. Keep the reference{' '}
-                <span className={styles.reference}>{booking.reference}</span> handy at the door.
-              </p>
-              {booking.confirmed_at ? (
-                <p className="cs-text-sm cs-muted">
-                  Confirmed {formatDateTimeWithZone(booking.confirmed_at)}
-                </p>
-              ) : null}
-              <div className="cs-cluster">
-                <Link to="/" className="cs-button cs-button--secondary cs-button--sm">
-                  Book another show
-                </Link>
-                <Link to="/lookup" className="cs-button cs-button--ghost cs-button--sm">
-                  Look up this booking
-                </Link>
+            <section aria-labelledby="confirmed-heading" className={styles.ticketSection}>
+              <div className={styles.confirmedNotice}>
+                <CinemaIcon name="check" size={22} />
+                <div><h2 id="confirmed-heading">Booking confirmed</h2>
+                  <p>{seatSummary} at {show.theatre_name}. Keep your booking reference handy.</p>
+                </div>
+              </div>
+              <div className={styles.ticketPass}>
+                <div className={styles.ticketMain}>
+                  <img className={styles.ticketArt} src={show.poster_url || movieBackdrop(show)} alt="" />
+                  <div className={styles.ticketDetails}>
+                    <h1>{show.movie_title}</h1>
+                    <p><CinemaIcon name="theatre" size={17} /> {show.theatre_name}</p>
+                    <p><CinemaIcon name="calendar" size={17} /> {formatDateTimeWithZone(show.starts_at)}</p>
+                    <p><CinemaIcon name="seat" size={17} /> {seatSummary}</p>
+                  </div>
+                </div>
+                <div className={styles.ticketStub}>
+                  <span className={styles.stubLabel}>Booking reference</span>
+                  <strong className={styles.stubRef}>{booking.reference}</strong>
+                  <QRCodeSVG value={booking.reference} aria-label="Booking reference QR code" marginSize={4} level="M" size={136} />
+                </div>
+              </div>
+              <div className={styles.ticketActions}>
+                <Link to="/" className="cs-button cs-button--primary">Book another show <CinemaIcon name="arrow" size={16} /></Link>
+                <Link to="/lookup" className="cs-button cs-button--secondary"><CinemaIcon name="search" size={16} /> Look up this booking</Link>
               </div>
             </section>
           ) : null}
 
           {status === 'confirmed' && cancellable ? (
-            <section className="cs-card" aria-labelledby="cancel-heading">
-              <h2 id="cancel-heading">Cancel this booking</h2>
-              <p className="cs-muted cs-text-sm">
-                Cancelling releases all seats and cannot be undone. Enter the phone number used at
-                confirmation to prove this booking is yours.
-              </p>
-              <form className={styles.formCard} onSubmit={openCancel} noValidate>
-                <div className="cs-field">
+            <section className={`cs-card ${styles.cancelPanel}`} aria-labelledby="cancel-heading">
+              <div className="cs-stack" style={{ '--stack-gap': '0.25rem' }}>
+                <p className="cs-eyebrow">Manage booking</p>
+                <h2 id="cancel-heading">Cancel this booking</h2>
+                <p className="cs-muted cs-text-sm">
+                  Cancelling releases all seats and cannot be undone. Enter the phone number used at
+                  confirmation to prove this booking is yours.
+                </p>
+              </div>
+              <form className={styles.cancelFormRow} onSubmit={openCancel} noValidate>
+                <div className={`cs-field ${styles.cancelPhoneField}`}>
                   <label className="cs-field__label" htmlFor="cancel-phone">
                     Phone number on the booking
                   </label>
@@ -416,7 +441,7 @@ export default function BookingPage() {
           {status === 'confirmed' && !cancellable ? (
             <section className="cs-card" aria-labelledby="cancel-closed-heading">
               <h2 id="cancel-closed-heading">Cancellation closed</h2>
-              <p className="cs-muted">
+              <p className="cs-muted cs-text-sm">
                 This booking can no longer be cancelled because the show has started.
               </p>
             </section>
@@ -426,11 +451,14 @@ export default function BookingPage() {
             <section className={`cs-card ${styles.dangerPanel}`} aria-labelledby="expired-heading">
               <p className="cs-eyebrow">Hold expired</p>
               <h2 id="expired-heading">Your seats were released</h2>
-              <p>
+              <p className="cs-text-sm">
                 The five-minute hold ended before confirmation. You can choose seats again.
               </p>
               <div className="cs-cluster">
-                <Link to={`/shows/${show.id}`} className="cs-button cs-button--primary cs-button--sm">
+                <Link
+                  to={`/shows/${show.id}`}
+                  className="cs-button cs-button--primary cs-button--sm"
+                >
                   Choose seats again
                 </Link>
                 <Link to="/lookup" className="cs-button cs-button--secondary cs-button--sm">
@@ -443,11 +471,15 @@ export default function BookingPage() {
           {status === 'cancelled' ? (
             <section className="cs-card" aria-labelledby="cancelled-heading">
               <h2 id="cancelled-heading">This booking is cancelled</h2>
-              <p>
-                The seats were released{booking.cancelled_at ? ` ${formatDateTimeWithZone(booking.cancelled_at)}` : ''}.
+              <p className="cs-text-sm">
+                The seats were released
+                {booking.cancelled_at ? ` ${formatDateTimeWithZone(booking.cancelled_at)}` : ''}.
               </p>
               <div className="cs-cluster">
-                <Link to={`/shows/${show.id}`} className="cs-button cs-button--primary cs-button--sm">
+                <Link
+                  to={`/shows/${show.id}`}
+                  className="cs-button cs-button--primary cs-button--sm"
+                >
                   Book this show again
                 </Link>
                 <Link to="/lookup" className="cs-button cs-button--secondary cs-button--sm">
@@ -458,28 +490,36 @@ export default function BookingPage() {
           ) : null}
         </div>
 
-        <aside className={styles.sidebar}>
+        {!held && status !== 'confirmed' && <aside className={styles.sidebar}>
           <div className={`cs-card ${styles.summaryCard}`}>
-            <h2 style={{ fontSize: '1.35rem' }}>Booking summary</h2>
-            <p className="cs-text-sm cs-muted" style={{ marginTop: '0.25rem' }}>
-              Reference <span className={styles.reference}>{booking.reference}</span>
-            </p>
-            <dl className="cs-details" style={{ marginTop: '0.9rem' }}>
+            <div className={styles.summaryHead}>
+              <h2 className={styles.summaryTitle}>Booking summary</h2>
+              <span className={styles.reference}>{booking.reference}</span>
+            </div>
+            <dl className="cs-details">
               <dt>Film</dt>
               <dd>{show.movie_title}</dd>
               <dt>Theatre</dt>
               <dd>{show.theatre_name}</dd>
               <dt>Starts</dt>
               <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
-              <dt>Seats</dt>
-              <dd>{seatSummary}</dd>
               <dt>Status</dt>
               <dd>{bookingStatusLabel(status)}</dd>
             </dl>
+            <div className="cs-stack" style={{ '--stack-gap': '0.3rem' }}>
+              <p className="cs-muted cs-text-sm">Seats</p>
+              <div className={styles.seatChips}>
+                {seatChipLabels.map((label) => (
+                  <span key={label} className={styles.seatChip}>
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
 
-            <hr className="cs-divider cs-hr-space" />
+            <hr className="cs-divider" />
             <h3>Timeline</h3>
-            <ul className={styles.timeline} style={{ marginTop: '0.5rem' }}>
+            <ul className={styles.timeline}>
               {booking.expires_at ? (
                 <li className={styles.timelineItem}>
                   <span className={styles.timelineLabel}>
@@ -508,7 +548,7 @@ export default function BookingPage() {
               ) : null}
             </ul>
           </div>
-        </aside>
+        </aside>}
       </div>
 
       <Modal
