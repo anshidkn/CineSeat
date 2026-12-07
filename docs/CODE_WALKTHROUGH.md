@@ -24,7 +24,7 @@ backend/    Django 5.2 + Django REST Framework + PostgreSQL
   theatres/ Theatre, Movie, Seat, Show models + demo seed
   bookings/ Booking, ShowSeat, BookingSeat models + transaction service
 frontend/   React 19 + Vite; pages, API client, hooks
-docs/      contracts.md (the design contract), design images
+docs/      contracts.md (the design contract), walkthrough and practice guides
 tests/e2e/ live QA script (Node) against a running Compose stack
 ```
 

@@ -7,7 +7,7 @@ repository root in PowerShell:
 ```powershell
 $env:BACKEND_PORT = '8014'
 $env:FRONTEND_PORT = '5184'
-$env:DOCKER_PATH = 'C:\Users\hp\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe'
+$env:DOCKER_PATH = '<YOUR-DOCKER-EXECUTABLE>'  # e.g. the full path to docker.exe on your machine
 & $env:DOCKER_PATH compose -p cineseat-qa up --build -d
 & 'C:\Program Files\nodejs\npm.cmd' ci --prefix tests/e2e
 & 'C:\Program Files\nodejs\npm.cmd' test --prefix tests/e2e

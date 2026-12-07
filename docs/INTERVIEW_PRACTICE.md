@@ -18,17 +18,18 @@ Practice must never touch your main checkout or its data. Run this setup in a **
 ```powershell
 # 1. Check the Desktop checkout state before anything else.
 #    Reading the output is a manual check: only a command failure is caught by the guard.
-git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1 --branch
+git -C <YOUR-CINESEAT-CHECKOUT> status --porcelain=v1 --branch
 if ($LASTEXITCODE -ne 0) { throw "git status failed; nothing was changed." }
 # If the output reports changes, stop and reconcile them first; practice is built on a known state,
 # and the commands below do not proceed on the assumption that the tree is clean.
 
 # 2. Create the practice worktree on its own branch, from the explicit starting ref (main).
-git -C C:\Users\hp\Desktop\CineSeat worktree add -b interview-practice C:\Users\hp\Desktop\CineSeat-Practice main
+#    Replace <YOUR-CINESEAT-CHECKOUT> with your repository folder and pick a sibling folder.
+git -C <YOUR-CINESEAT-CHECKOUT> worktree add -b interview-practice <YOUR-PRACTICE-FOLDER> main
 if ($LASTEXITCODE -ne 0) { throw "Worktree creation failed; staying where you are." }
 
 # 3. Only now switch directories.
-Set-Location C:\Users\hp\Desktop\CineSeat-Practice
+Set-Location <YOUR-PRACTICE-FOLDER>
 
 # 4. Give the practice stack its own loopback ports.
 $env:BACKEND_PORT = "8018"
@@ -207,7 +208,7 @@ Before anything leaves your machine, walk this list:
 
 - [ ] **Scope.** Check the eight-seat cap, the one-hall-per-theatre layout, compatible booking endpoints, optional artwork, and the ticket QR. Compare the QR text to the full reference.
 - [ ] **Docs complete and in place.** `README.md` at the root; the decision record at the canonical root `DECISIONS.md` (with the old `docs/DECISIONS.md` path left as a one-link stub), including the AI-use disclosure and evidence in its section 11; `docs/CODE_WALKTHROUGH.md`, `docs/contracts.md`, and `docs/INTERVIEW_PRACTICE.md` present and accurate.
-- [ ] **Clean local main.** `git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1` is empty; the practice worktree and its stack are clearly separated from the submission tree.
+- [ ] **Clean local main.** `git -C <YOUR-CINESEAT-CHECKOUT> status --porcelain=v1` is empty; the practice worktree and its stack are clearly separated from the submission tree.
 - [ ] **Startup and URLs.** From a clean checkout, `docker compose up --build` works with no environment file, and the URLs answer: http://127.0.0.1:5173/ (customer site), http://127.0.0.1:5173/lookup, http://127.0.0.1:5173/admin/, and health at http://127.0.0.1:8000/api/health/ and through the proxy. The browser tab shows the ticket-mark favicon with no console errors.
 - [ ] **PostgreSQL and media evidence.** `docker compose exec backend python manage.py test` includes the concurrency and image tests. `docker compose exec backend python manage.py showmigrations` reports everything applied. Uploaded artwork is still available after recreating the backend container.
 - [ ] **Frontend and browser evidence.** `docker compose exec frontend npm test` and `docker compose exec frontend npm run build` are green; a manual hold → confirm → cancel → lookup journey has been demonstrated or recorded.
