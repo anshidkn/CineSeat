@@ -166,6 +166,188 @@ describe('createHttpApi', () => {
     await expect(api.getShow('404')).rejects.toMatchObject({
       status: 404,
       code: 'show_not_found',
+      message: 'That show could not be found.',
     })
+  })
+
+  it('returns a matching show even when another theatre list fails with 503 or 404', async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (url === '/api/theatres/') {
+        return jsonResponse({ theatres: [{ id: 1 }, { id: 2 }, { id: 3 }] })
+      }
+      if (url === '/api/theatres/1/shows/') {
+        return jsonResponse(
+          { code: 'service_unavailable', message: 'Temporarily busy.' },
+          { status: 503 },
+        )
+      }
+      if (url === '/api/theatres/2/shows/') {
+        return jsonResponse(
+          { code: 'theatre_not_found', message: 'Theatre not found.' },
+          { status: 404 },
+        )
+      }
+      if (url === '/api/theatres/3/shows/') {
+        return jsonResponse({ shows: [{ id: 9, movie_title: 'Second' }] })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+
+    const api = createHttpApi({ fetchImpl })
+    await expect(api.getShow('9')).resolves.toMatchObject({ id: 9, movie_title: 'Second' })
+  })
+
+  it('preserves transient ApiError when no match is found and a theatre list fails', async () => {
+    const serverOutage = createHttpApi({
+      fetchImpl: vi.fn(async (url) => {
+        if (url === '/api/theatres/') {
+          return jsonResponse({ theatres: [{ id: 1 }, { id: 2 }] })
+        }
+        if (url === '/api/theatres/1/shows/') {
+          return jsonResponse({ shows: [{ id: 5, movie_title: 'First' }] })
+        }
+        if (url === '/api/theatres/2/shows/') {
+          return jsonResponse(
+            { code: 'service_unavailable', message: 'Show schedule is briefly unavailable.' },
+            { status: 503 },
+          )
+        }
+        throw new Error(`unexpected ${url}`)
+      }),
+    })
+
+    const serverError = await serverOutage.getShow('9').catch((caught) => caught)
+    expect(serverError).toBeInstanceOf(ApiError)
+    expect(serverError).toMatchObject({
+      status: 503,
+      code: 'service_unavailable',
+      message: 'Show schedule is briefly unavailable.',
+      isTransient: true,
+    })
+
+    const networkOutage = createHttpApi({
+      fetchImpl: vi.fn(async (url) => {
+        if (url === '/api/theatres/') {
+          return jsonResponse({ theatres: [{ id: 1 }, { id: 2 }] })
+        }
+        if (url === '/api/theatres/1/shows/') {
+          return jsonResponse({ shows: [] })
+        }
+        if (url === '/api/theatres/2/shows/') {
+          throw new TypeError('failed to fetch')
+        }
+        throw new Error(`unexpected ${url}`)
+      }),
+    })
+
+    await expect(networkOutage.getShow('9')).rejects.toMatchObject({
+      status: 0,
+      code: 'network_error',
+      isNetworkError: true,
+      isTransient: true,
+    })
+  })
+
+  it('prioritizes transient and server failures over 404 when multiple theatre lists fail', async () => {
+    const mixedWithTransient = createHttpApi({
+      fetchImpl: vi.fn(async (url) => {
+        if (url === '/api/theatres/') {
+          return jsonResponse({ theatres: [{ id: 1 }, { id: 2 }, { id: 3 }] })
+        }
+        if (url === '/api/theatres/1/shows/') {
+          return jsonResponse(
+            { code: 'theatre_not_found', message: 'Theatre not found.' },
+            { status: 404 },
+          )
+        }
+        if (url === '/api/theatres/2/shows/') {
+          return jsonResponse(
+            { code: 'internal_error', message: 'Unexpected server error.' },
+            { status: 500 },
+          )
+        }
+        if (url === '/api/theatres/3/shows/') {
+          return jsonResponse(null, { status: 503 })
+        }
+        throw new Error(`unexpected ${url}`)
+      }),
+    })
+
+    await expect(mixedWithTransient.getShow('9')).rejects.toMatchObject({
+      status: 503,
+      code: 'request_failed',
+      message: 'The booking service is briefly unavailable. Please try again.',
+      isTransient: true,
+    })
+
+    const mixedWithServer = createHttpApi({
+      fetchImpl: vi.fn(async (url) => {
+        if (url === '/api/theatres/') {
+          return jsonResponse({ theatres: [{ id: 1 }, { id: 2 }] })
+        }
+        if (url === '/api/theatres/1/shows/') {
+          return jsonResponse(
+            { code: 'theatre_not_found', message: 'Theatre not found.' },
+            { status: 404 },
+          )
+        }
+        if (url === '/api/theatres/2/shows/') {
+          return jsonResponse(
+            { code: 'internal_error', message: 'Unexpected server error.' },
+            { status: 500 },
+          )
+        }
+        throw new Error(`unexpected ${url}`)
+      }),
+    })
+
+    await expect(mixedWithServer.getShow('9')).rejects.toMatchObject({
+      status: 500,
+      code: 'internal_error',
+      message: 'Unexpected server error.',
+    })
+
+    const mixedNotFoundOnly = createHttpApi({
+      fetchImpl: vi.fn(async (url) => {
+        if (url === '/api/theatres/') {
+          return jsonResponse({ theatres: [{ id: 1 }, { id: 2 }] })
+        }
+        if (url === '/api/theatres/1/shows/') {
+          return jsonResponse({ shows: [{ id: 5, movie_title: 'First' }] })
+        }
+        if (url === '/api/theatres/2/shows/') {
+          return jsonResponse(
+            { code: 'theatre_not_found', message: 'Theatre not found.' },
+            { status: 404 },
+          )
+        }
+        throw new Error(`unexpected ${url}`)
+      }),
+    })
+
+    await expect(mixedNotFoundOnly.getShow('9')).rejects.toMatchObject({
+      status: 404,
+      code: 'theatre_not_found',
+      message: 'Theatre not found.',
+      isNotFound: true,
+    })
+  })
+
+  it('propagates theatre catalogue failure without masking the ApiError', async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (url === '/api/theatres/') {
+        return jsonResponse(null, { status: 503 })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+
+    const api = createHttpApi({ fetchImpl })
+    await expect(api.getShow('9')).rejects.toMatchObject({
+      status: 503,
+      code: 'request_failed',
+      message: 'The booking service is briefly unavailable. Please try again.',
+      isTransient: true,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })
