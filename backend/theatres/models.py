@@ -1,10 +1,19 @@
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 
+from theatres.identity import movie_key_v1
+
+
+class Movie(models.Model):
+    title_key = models.CharField(max_length=64, unique=True)
+    poster = models.FileField(blank=True)
+    banner = models.FileField(blank=True)
+
 
 class Theatre(models.Model):
     slug = models.SlugField(unique=True)
     name = models.CharField(max_length=120)
+    image = models.FileField(blank=True)
 
     def __str__(self):
         return self.name
@@ -26,6 +35,7 @@ class Seat(models.Model):
 
 
 class Show(models.Model):
+    movie = models.ForeignKey(Movie, on_delete=models.PROTECT, related_name="shows")
     theatre = models.ForeignKey(Theatre, on_delete=models.PROTECT, related_name="shows")
     movie_title = models.CharField(max_length=200)
     starts_at = models.DateTimeField()
@@ -42,7 +52,8 @@ class Show(models.Model):
         from bookings.models import ShowSeat
 
         with transaction.atomic():
-            show = cls.objects.create(theatre=theatre, movie_title=movie_title, starts_at=starts_at)
+            movie, _ = Movie.objects.get_or_create(title_key=movie_key_v1(movie_title))
+            show = cls.objects.create(theatre=theatre, movie=movie, movie_title=movie_title, starts_at=starts_at)
             ShowSeat.objects.bulk_create(
                 [ShowSeat(show=show, seat=seat) for seat in Seat.objects.filter(theatre=theatre).order_by("pk")]
             )
