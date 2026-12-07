@@ -5,7 +5,7 @@ import { useApi } from '../app/ApiContext.jsx'
 import { useDocumentTitle } from '../app/useDocumentTitle.js'
 import { useResource } from '../app/useResource.js'
 import { ApiError } from '../api/client.js'
-import { pickBackdrop } from '../art/backdrops.js'
+import { assignBackdrops } from '../art/backdrops.js'
 import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { describeLayout, fetchTheatreLayout } from '../lib/theatreLayout.js'
@@ -58,6 +58,11 @@ export default function TheatreShowsPage() {
   }, [api, slug])
 
   const films = useMemo(() => groupByFilm(data?.shows ?? []), [data?.shows])
+  // Collision-free: every film on the page gets its own motif, by title hash.
+  const backdrops = useMemo(
+    () => assignBackdrops(films.map((film) => film.title)),
+    [films],
+  )
   const openCount = useMemo(
     () => (data?.shows ?? []).filter((show) => show.is_bookable).length,
     [data?.shows],
@@ -129,7 +134,9 @@ export default function TheatreShowsPage() {
               <li key={film.title} className={styles.filmCard}>
                 <div
                   className={styles.filmBand}
-                  style={{ backgroundImage: `url(${pickBackdrop(film.title)})` }}
+                  // Quoted url(): the inlined data URI contains single quotes,
+                  // which an unquoted CSS url() token cannot hold.
+                  style={{ backgroundImage: `url("${backdrops.get(film.title)}")` }}
                 >
                   <h3 className={styles.filmTitle}>{film.title}</h3>
                 </div>

@@ -41,3 +41,24 @@ export function pickBackdrop(movieTitle) {
   const index = hashTitle(movieTitle) % BACKDROPS.length
   return BACKDROPS[index]
 }
+
+/**
+ * Deterministic, collision-free backdrop assignment for one page's films.
+ * Films are ranked by their title hash and dealt distinct motifs in rank
+ * order, so no two films on the same page share a backdrop (the owner's
+ * no-repeated-look condition) while the assignment stays a pure function
+ * of the titles. Beyond BACKDROPS.length films the motifs cycle.
+ */
+export function assignBackdrops(titles) {
+  const sorted = [...new Set(titles)].sort((a, b) => {
+    const left = hashTitle(a)
+    const right = hashTitle(b)
+    if (left !== right) return left - right
+    return String(a) < String(b) ? -1 : 1
+  })
+  const map = new Map()
+  sorted.forEach((title, rank) => {
+    map.set(title, BACKDROPS[rank % BACKDROPS.length])
+  })
+  return map
+}
