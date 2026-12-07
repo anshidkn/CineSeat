@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { useApi } from '../app/ApiContext.jsx'
 import { useDocumentTitle } from '../app/useDocumentTitle.js'
-import { bookingStatusLabel, seatLabels, summarizeSeats } from '../lib/booking.js'
+import { bookingStatusLabel, seatLabels } from '../lib/booking.js'
 import { normalizePhone } from '../lib/phone.js'
 import { formatDateTimeWithZone } from '../lib/time.js'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'

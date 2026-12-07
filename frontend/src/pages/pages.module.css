@@ -33,7 +33,7 @@
   padding: var(--cs-panel-pad);
   border: 1px solid var(--cs-border);
   border-radius: var(--cs-radius-xl);
-  background: var(--cs-surface);
+  background: linear-gradient(120deg, #fffcf7, #fff4e9);
   box-shadow: var(--cs-shadow-xs);
 }
 
@@ -46,7 +46,7 @@
 }
 
 .panelHead h2 {
-  font-size: 1.02rem;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
 }
 
 .panelMeta {
@@ -56,6 +56,7 @@
 }
 
 .venueList {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -64,6 +65,7 @@
 }
 
 .venueRow {
+  box-shadow: var(--cs-shadow);
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -85,8 +87,8 @@
 
 .venueThumb {
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: clamp(6rem, 11vw, 11rem);
+  height: clamp(5rem, 7.5vw, 7.25rem);
   border: 1px solid var(--cs-border);
   border-radius: var(--cs-radius-sm);
   object-fit: cover;
@@ -100,7 +102,7 @@
 }
 
 .venueName {
-  font-size: 0.95rem;
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
   font-weight: 650;
   overflow-wrap: anywhere;
 }
@@ -131,27 +133,31 @@
   color: #ffffff;
 }
 
-/* Demoted decorative film-strip band — never the page's dominant element */
-
-.filmStrip {
-  height: 72px;
-  border: 1px solid var(--cs-border);
-  border-radius: var(--cs-radius);
-  background:
-    linear-gradient(
-      90deg,
-      rgba(253, 243, 240, 0.96) 0%,
-      rgba(253, 243, 240, 0.82) 48%,
-      rgba(251, 234, 230, 0.58) 100%
-    ),
-    url('/images/masthead.webp') center / cover no-repeat;
-  box-shadow: var(--cs-shadow-xs);
+.hero {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1.1rem;
+  min-height: clamp(18rem, 28vw, 26rem);
+  padding: clamp(1.5rem, 4vw, 4rem);
+  border-radius: var(--cs-radius-xl);
+  background: #f5dbc4 url('/images/cinema-hero.jpg') center / cover no-repeat;
+  box-shadow: var(--cs-shadow);
 }
-
-@media (max-width: 36rem) {
-  .filmStrip {
-    height: 96px;
+.hero h1 {
+  color: #352018;
+  font: 700 clamp(2.5rem, 4.5vw, 4.8rem)/0.98 var(--cs-font-display);
+  letter-spacing: -0.045em;
+}
+.hero p { max-width: 35ch; color: #38251e; }
+.theatreAnchor { scroll-margin-top: 6rem; }
+@media (max-width: 40rem) {
+  .hero {
+    background-position: 67% center;
+    background-image: linear-gradient(90deg, #fff3dfed, #fff1dfd9 38%, transparent 90%), url('/images/cinema-hero.jpg');
   }
+  .hero p { max-width: 23ch; }
+  .heroBreak { display: none; }
 }
 
 /* ---------- shared notice stack ---------- */
@@ -204,6 +210,8 @@
   transform: rotate(180deg);
 }
 
+.contextImage { display: block; width: 100%; height: 6rem; object-fit: cover; border-radius: .7rem; }
+@media (max-width: 61.99rem) { .contextImage { display: none; } }
 .contextTitle {
   font-size: 1.02rem;
 }
@@ -419,9 +427,9 @@ a.showtimePill:hover {
   margin-top: auto;
 }
 
-/* 768-1199: context card collapses above the map; map + summary side by side */
+/* 768-991: context card collapses above the map; map + summary side by side */
 
-@media (min-width: 48rem) and (max-width: 74.99rem) {
+@media (min-width: 48rem) and (max-width: 61.99rem) {
   .workspace {
     grid-template-columns: minmax(0, 1fr) minmax(14.5rem, 22rem);
     grid-template-areas:
@@ -559,11 +567,11 @@ a.showtimePill:hover {
 
 .adminGrid {
   display: grid;
-  grid-template-columns: minmax(13.75rem, 14.5rem) minmax(25.5rem, 1.18fr) minmax(24.5rem, 1.22fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-    'theatres availability schedule'
-    'create availability schedule';
+    'schedule create'
+    'availability theatres';
   gap: 0.78rem;
   align-items: start;
 }
@@ -572,6 +580,12 @@ a.showtimePill:hover {
   min-width: 0;
 }
 
+.artEditor { display: grid; gap: .75rem; }
+.artFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.artField { display: grid; gap: .45rem; padding: .85rem; background: var(--cs-surface-warm); border-radius: .55rem; align-content: start; }
+.artField img { width: 100%; max-height: 9rem; object-fit: contain; }
+.artField input { max-width: 100%; }
+.editArt { display: block; padding: .2rem 0; border: 0; background: none; color: var(--cs-accent-strong); text-decoration: underline; cursor: pointer; font-size: .8rem; }
 .formCard {
   display: grid;
   gap: 0.85rem;
@@ -719,9 +733,8 @@ a.showtimePill:hover {
     grid-template-columns: minmax(0, 1.35fr) minmax(17.5rem, 0.9fr);
     grid-template-rows: auto;
     grid-template-areas:
-      'availability create'
-      'schedule schedule'
-      'theatres theatres';
+      'schedule create'
+      'availability theatres';
   }
 
   .operatorVenues {
@@ -739,9 +752,9 @@ a.showtimePill:hover {
   .adminGrid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'availability'
       'schedule'
       'create'
+      'availability'
       'theatres';
   }
 

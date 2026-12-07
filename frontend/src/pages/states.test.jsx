@@ -42,7 +42,7 @@ describe('empty, error, and not-found states', () => {
     })
     const first = renderApp(api, { route: '/theatres/riverside' })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Riverside' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Showtimes at Riverside' })).toBeInTheDocument()
     expect(screen.getByText('No shows are scheduled yet')).toBeInTheDocument()
 
     first.unmount()

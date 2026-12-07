@@ -45,7 +45,6 @@ export function useResource(loader, deps) {
       active = false
     }
     // The caller owns the dependency list; attempt forces a refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, attempt])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])

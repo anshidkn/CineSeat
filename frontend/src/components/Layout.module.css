@@ -39,6 +39,7 @@
 }
 
 .mark {
+  transform: rotate(-8deg);
   display: grid;
   flex: none;
   place-items: center;
@@ -126,6 +127,12 @@
   color: var(--cs-ink);
 }
 
+.nav a.adminLink {
+  border-color: #edb479;
+  border-radius: .7rem;
+  color: #742e12;
+  background: #fff2df;
+}
 .nav a.navActive {
   background: var(--cs-select-fill);
   color: var(--cs-accent-strong);
@@ -194,10 +201,13 @@
   gap: 1.35rem;
   height: 100dvh;
   padding: 1.2rem 0.85rem 1rem;
-  background: var(--cs-surface);
+  background: linear-gradient(155deg, #5c272b, #381c23);
   border-right: 1px solid var(--cs-border);
 }
 
+.operatorRail .brand, .operatorRail .brandName i, .operatorRail .operatorNav a { color: #fff7ed; }
+.operatorRail .operatorNav svg { color: #ffca96; }
+.operatorRail .operatorNav a:hover, .operatorRail a.operatorNavActive { background: #893b37; color: white; }
 .operatorRail .brand {
   padding-inline: 0.35rem;
 }

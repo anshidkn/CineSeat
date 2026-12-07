@@ -13,6 +13,7 @@ import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
 import { TheatrePhoto } from '../components/TheatrePhoto.jsx'
+import { ArtworkEditor } from '../components/ArtworkEditor.jsx'
 import { ShowAvailability } from '../components/ShowAvailability.jsx'
 import styles from './pages.module.css'
 
@@ -25,6 +26,8 @@ export default function AdminPage() {
     return { theatres, shows }
   }, [api])
 
+  const [artTarget, setArtTarget] = useState(null)
+  const [theatreImages, setTheatreImages] = useState({})
   const [shows, setShows] = useState([])
   const [theatreId, setTheatreId] = useState('')
   const [movieTitle, setMovieTitle] = useState('')
@@ -42,6 +45,21 @@ export default function AdminPage() {
   useEffect(() => {
     if (!theatreId && theatres.length > 0) setTheatreId(String(theatres[0].id))
   }, [theatres, theatreId])
+
+  const artMovie = artTarget?.kind === 'movie' && shows.find((show) => show.movie_id === artTarget.id)
+  const artVenue = artTarget?.kind === 'theatre' && theatres.find((item) => item.id === artTarget.id)
+  useEffect(() => {
+    if (artTarget) document.getElementById('artwork')?.focus()
+  }, [artTarget])
+
+  function updateArtwork(result) {
+    if (artTarget.kind === 'movie') {
+      setShows((previous) => previous.map((show) => show.movie_id === result.id
+        ? { ...show, poster_url: result.poster_url, banner_url: result.banner_url } : show))
+    } else {
+      setTheatreImages((previous) => ({ ...previous, [result.id]: result.image_url }))
+    }
+  }
 
   const minStart = toKolkataInputValue(Date.now())
   const bookableCount = shows.filter((show) => show.is_bookable).length
@@ -79,6 +97,7 @@ export default function AdminPage() {
           created.starts_at,
         )}. Seat inventory is ready.`,
       })
+      if (created.movie_id) setArtTarget({ kind: 'movie', id: created.movie_id })
       setMovieTitle('')
       setStartsAt('')
     } catch (caught) {
@@ -129,10 +148,9 @@ export default function AdminPage() {
 
   return (
     <div className={`cs-page ${styles.operatorPage}`}>
-      <header className={styles.operatorHead}>
+      <header id="dashboard" className={styles.operatorHead}>
         <div className="cs-stack" style={{ '--stack-gap': '0.18rem' }}>
-          <p className="cs-eyebrow">Operator workstation</p>
-          <h1>Upcoming shows</h1>
+          <h1>Dashboard</h1>
           <p className="cs-muted cs-text-sm">
             Inspect live seat maps, manage scheduled screenings, and add new showtimes.
           </p>
@@ -191,6 +209,11 @@ export default function AdminPage() {
         ) : null}
       </div>
 
+      {(artMovie || artVenue) && (
+        <ArtworkEditor key={artTarget.kind + artTarget.id} movie={artMovie}
+          theatre={artVenue && { ...artVenue, image_url: theatreImages[artVenue.id] ?? artVenue.image_url }}
+          onSaved={updateArtwork} onClose={() => setArtTarget(null)} />
+      )}
       <div className={styles.adminGrid}>
         <ShowAvailability shows={shows} />
 
@@ -233,6 +256,9 @@ export default function AdminPage() {
                     <tr key={show.id}>
                       <td data-label="Film" className={styles.tableFilm}>
                         {show.movie_title}
+                        {show.movie_id && <button type="button" className={styles.editArt}
+                          aria-label={`Edit movie artwork for ${show.movie_title}`}
+                          onClick={() => setArtTarget({ kind: 'movie', id: show.movie_id })}>Edit artwork</button>}
                       </td>
                       <td data-label="Theatre">{show.theatre_name}</td>
                       <td data-label="Starts">{formatDateTimeWithZone(show.starts_at)}</td>
@@ -262,7 +288,7 @@ export default function AdminPage() {
             <h2 id="create-show-heading" style={{ fontSize: '1.22rem' }}>
               Create a show
             </h2>
-            <p className="cs-muted cs-text-sm">Choose a theatre, film and start time.</p>
+            <p className="cs-muted cs-text-sm">Create the show, then add optional movie artwork.</p>
           </div>
 
           <form id="operator-show-form" className={styles.formCard} onSubmit={onSubmit} noValidate>
@@ -362,12 +388,14 @@ export default function AdminPage() {
               const count = shows.filter((show) => show.theatre_id === theatre.id).length
               return (
                 <li key={theatre.id}>
-                  <TheatrePhoto slug={theatre.slug} className={styles.operatorPhoto} />
+                  <TheatrePhoto imageUrl={theatreImages[theatre.id] ?? theatre.image_url} slug={theatre.slug} className={styles.operatorPhoto} />
                   <div className={styles.operatorVenueInfo}>
                     <h3>{theatre.name}</h3>
                     <p className="cs-muted cs-text-sm">
                       {count} scheduled {count === 1 ? 'show' : 'shows'}
                     </p>
+                    <button type="button" className={styles.editArt} aria-label={`Edit theatre image for ${theatre.name}`}
+                      onClick={() => setArtTarget({ kind: 'theatre', id: theatre.id })}>Edit theatre image</button>
                   </div>
                 </li>
               )

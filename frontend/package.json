@@ -8,9 +8,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint src vite.config.js",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "dependencies": {
+    "qrcode.react": "4.2.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-router-dom": "7.18.7"
@@ -21,7 +24,11 @@
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.14",
     "@vitejs/plugin-react": "6.3.1",
+    "eslint": "9.39.2",
+    "eslint-plugin-react": "7.37.5",
     "jsdom": "31.0.1",
+    "jsqr": "1.4.0",
+    "typescript": "5.9.3",
     "vite": "8.4.1",
     "vitest": "5.1.2"
   },

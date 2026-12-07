@@ -1,184 +1,99 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import { ApiError } from '../api/client.js'
 import { useApi } from '../app/ApiContext.jsx'
 import { useDocumentTitle } from '../app/useDocumentTitle.js'
 import { useResource } from '../app/useResource.js'
-import { ApiError } from '../api/client.js'
-import { assignBackdrops } from '../art/backdrops.js'
-import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'
+import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
+import { movieBackdrop } from '../lib/artwork.js'
 import { describeLayout, fetchTheatreLayout } from '../lib/theatreLayout.js'
-import { formatDate, formatTime, parseInstant } from '../lib/time.js'
+import { formatDateLong, formatTime, parseInstant } from '../lib/time.js'
 import styles from './theatreShows.module.css'
 
-/** Group a theatre's real shows into one card per film, earliest showtime first. */
-function groupByFilm(shows) {
-  const groups = new Map()
-  for (const show of shows) {
-    const title = show.movie_title
-    if (!groups.has(title)) groups.set(title, [])
-    groups.get(title).push(show)
+function groupSchedule(shows) {
+  const dates = new Map()
+  for (const show of [...shows].sort((a, b) => parseInstant(a.starts_at) - parseInstant(b.starts_at))) {
+    const date = formatDateLong(show.starts_at)
+    if (!dates.has(date)) dates.set(date, new Map())
+    const movies = dates.get(date)
+    const key = show.movie_id ?? show.movie_title
+    if (!movies.has(key)) movies.set(key, [])
+    movies.get(key).push(show)
   }
-  return [...groups.entries()].map(([title, filmShows]) => {
-    const sorted = [...filmShows].sort((a, b) => {
-      const left = parseInstant(a.starts_at)
-      const right = parseInstant(b.starts_at)
-      if (Number.isNaN(left) || Number.isNaN(right)) return 0
-      return left - right
-    })
-    const distinctDates = new Set(sorted.map((show) => formatDate(show.starts_at)))
-    return {
-      title,
-      shows: sorted,
-      // Keep every pill honest: add the date only when the film spans several.
-      withDate: distinctDates.size > 1,
-      hasClosed: sorted.some((show) => !show.is_bookable),
-    }
-  })
+  return dates
 }
 
 export default function TheatreShowsPage() {
   const { slug } = useParams()
-  useDocumentTitle('Shows')
   const api = useApi()
-
   const { status, data, error, retry } = useResource(async () => {
     const theatres = await api.listTheatres()
-    const theatre = theatres.find((candidate) => candidate.slug === slug)
-    if (!theatre) {
-      throw new ApiError({
-        status: 404,
-        code: 'theatre_not_found',
-        message: 'That theatre could not be found.',
-      })
-    }
-    const shows = await api.listShows(theatre.id)
-    return { theatre, shows }
+    const theatre = theatres.find((item) => item.slug === slug)
+    if (!theatre) throw new ApiError({ status: 404, code: 'theatre_not_found', message: 'That theatre could not be found.' })
+    return { theatre, shows: await api.listShows(theatre.id) }
   }, [api, slug])
-
-  const films = useMemo(() => groupByFilm(data?.shows ?? []), [data?.shows])
-  // Collision-free: every film on the page gets its own motif, by title hash.
-  const backdrops = useMemo(
-    () => assignBackdrops(films.map((film) => film.title)),
-    [films],
-  )
-  const openCount = useMemo(
-    () => (data?.shows ?? []).filter((show) => show.is_bookable).length,
-    [data?.shows],
-  )
-
-  // Real layout meta (rows x columns) for the slim header band, as on the home page.
+  useDocumentTitle(data?.theatre.name ?? 'Shows')
+  const theatreId = data?.theatre.id
   const [layout, setLayout] = useState(null)
   useEffect(() => {
-    if (!data?.theatre) return undefined
-    let cancelled = false
-    fetchTheatreLayout(api, data.theatre.id)
-      .then((result) => {
-        if (!cancelled) setLayout(result)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [api, data?.theatre])
+    let current = true
+    setLayout(null)
+    if (theatreId) fetchTheatreLayout(api, theatreId).then((value) => {
+      if (current) setLayout(value)
+    }).catch(() => {})
+    return () => { current = false }
+  }, [api, theatreId])
 
+  if (status === 'loading' && !data) return <LoadingState label="Loading shows…" />
+  if (status === 'error') return <ErrorState title="Could not load this theatre" error={error} onRetry={retry} />
+  const { theatre, shows } = data
   return (
     <div className="cs-page">
-      <div className={styles.pageBand}>
-        <Link to="/" className={styles.backLink}>
-          ← All theatres
-        </Link>
-        <h1>{data?.theatre.name ?? 'Shows'}</h1>
-        <p className={styles.bandLede}>
-          {layout
-            ? `${describeLayout(layout)} · pick a showtime to see the seating and hold seats for five minutes.`
-            : 'Pick a showtime to see the seating and hold seats for five minutes.'}
-        </p>
-        {data && data.shows.length > 0 ? (
-          <div className="cs-cluster">
-            <span className={styles.countChip}>
-              <CinemaIcon name="ticket" size={14} />
-              {openCount} open for booking
-            </span>
-            <span className={styles.countChip}>
-              <CinemaIcon name="calendar" size={14} />
-              {data.shows.length} {data.shows.length === 1 ? 'showtime' : 'showtimes'}
-            </span>
-          </div>
-        ) : null}
-      </div>
-
-      {status === 'loading' && !data ? (
-        <LoadingState label="Loading shows…" />
-      ) : status === 'error' ? (
-        <ErrorState title="Could not load this theatre" error={error} onRetry={retry} />
-      ) : data.shows.length === 0 ? (
+      <header className={styles.pageBand}>
+        <p><Link to="/">Home</Link> / {theatre.name}</p>
+        <h1>Showtimes at {theatre.name}</h1>
+        <p>Choose a movie and pick a showtime. Hold seats for five minutes while you book.</p>
+        <div className="cs-cluster">
+          {layout && <span className={styles.countChip}><CinemaIcon name="seat" size={15} />{describeLayout(layout)}</span>}
+          <span className={styles.countChip}><CinemaIcon name="calendar" size={15} />{shows.length} {shows.length === 1 ? 'showtime' : 'showtimes'}</span>
+        </div>
+      </header>
+      {shows.length === 0 ? (
         <EmptyState title="No shows are scheduled yet" icon="calendar">
-          <p>An operator can add a show for this theatre from the operator panel.</p>
-          <p style={{ marginTop: '0.65rem' }}>
-            <Link to="/admin" className="cs-button cs-button--secondary cs-button--sm">
-              Open operator panel
-            </Link>
-          </p>
+          <Link to="/admin">Open operator panel</Link>
         </EmptyState>
       ) : (
-        <section aria-labelledby="shows-heading" className="cs-stack">
-          <div className={styles.sectionHead}>
-            <h2 id="shows-heading">Showtimes</h2>
-            <span className="cs-muted cs-text-sm">Times shown in IST</span>
-          </div>
-
-          <ul className={styles.filmList}>
-            {films.map((film) => (
-              <li key={film.title} className={styles.filmCard}>
-                <div
-                  className={styles.filmBand}
-                  // Quoted url(): the inlined data URI contains single quotes,
-                  // which an unquoted CSS url() token cannot hold.
-                  style={{ backgroundImage: `url("${backdrops.get(film.title)}")` }}
-                >
-                  <h3 className={styles.filmTitle}>{film.title}</h3>
-                </div>
-                <div className={styles.filmBody}>
-                  <ul className={styles.showPills}>
-                    {film.shows.map((show) => {
-                      const time = film.withDate
-                        ? `${formatDate(show.starts_at)} · ${formatTime(show.starts_at)} IST`
-                        : `${formatTime(show.starts_at)} IST`
-                      return (
-                        <li key={show.id}>
-                          {show.is_bookable ? (
-                            <Link
-                              to={`/shows/${show.id}`}
-                              state={{ theatreSlug: data.theatre.slug }}
-                              className={styles.showPill}
-                              aria-label={`Choose seats for ${show.movie_title}`}
-                            >
-                              <CinemaIcon name="clock" size={14} />
-                              <span>{time}</span>
-                            </Link>
-                          ) : (
-                            <span
-                              className={`${styles.showPill} ${styles.showPillClosed}`}
-                              title="Holds close 5 minutes before showtime"
-                            >
-                              <CinemaIcon name="clock" size={14} />
-                              <span>{time}</span>
-                              <span className={styles.closedTag}>Closed</span>
-                            </span>
-                          )}
-                        </li>
-                      )
-                    })}
+        <section className="cs-stack" aria-label="Showtimes">
+          <p className={styles.zone}>All times in IST</p>
+          {Array.from(groupSchedule(shows), ([date, movies]) => (
+            <section key={date} className={styles.day} aria-label={date}>
+              <h2>{date}</h2>
+              {Array.from(movies, ([id, screenings]) => (
+                <article key={id} className={styles.filmCard}>
+                  <div className={styles.filmBand}>
+                    <img src={movieBackdrop(screenings[0])} alt="" />
+                    <h3>{screenings[0].movie_title}</h3>
+                  </div>
+                  <ul className={styles.showPills} aria-label="Screening times">
+                    {screenings.map((show) => (
+                      <li key={show.id}>
+                        {show.is_bookable ? (
+                          <Link to={`/shows/${show.id}`} state={{ theatreSlug: slug }}
+                            aria-label={`Choose seats for ${show.movie_title}, ${date}, ${formatTime(show.starts_at)}`}>
+                            {formatTime(show.starts_at)}
+                          </Link>
+                        ) : (
+                          <span title="Holds close 5 minutes before showtime">{formatTime(show.starts_at)} · Closed</span>
+                        )}
+                      </li>
+                    ))}
                   </ul>
-                  {film.hasClosed ? (
-                    <p className={styles.closedNote}>Holds close 5 minutes before showtime.</p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
+                </article>
+              ))}
+            </section>
+          ))}
         </section>
       )}
     </div>

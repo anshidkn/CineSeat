@@ -8,6 +8,7 @@ import { MAX_SEATS_PER_BOOKING } from '../config.js'
 import { describeSeatCount, summarizeSeats } from '../lib/booking.js'
 import { createRequestId } from '../lib/id.js'
 import { formatDate, formatDateTimeWithZone, formatTime } from '../lib/time.js'
+import { TheatrePhoto } from '../components/TheatrePhoto.jsx'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
@@ -49,7 +50,7 @@ export default function SeatMapPage() {
         if (cancelled) return
         setOtherShowtimes(
           (Array.isArray(shows) ? shows : [])
-            .filter((candidate) => candidate.movie_title === show.movie_title)
+            .filter((candidate) => show.movie_id ? candidate.movie_id === show.movie_id : candidate.movie_title === show.movie_title)
             .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at))),
         )
       })
@@ -59,7 +60,7 @@ export default function SeatMapPage() {
     return () => {
       cancelled = true
     }
-  }, [api, data?.show?.theatre_id, data?.show?.id, data?.show?.movie_title])
+  }, [api, data?.show?.theatre_id, data?.show?.id, data?.show?.movie_id, data?.show?.movie_title])
 
   const seats = data?.map?.seats
   const seatById = useMemo(() => new Map((seats ?? []).map((seat) => [seat.id, seat])), [seats])
@@ -307,6 +308,7 @@ export default function SeatMapPage() {
                 </ul>
               </div>
             ) : null}
+            <TheatrePhoto slug={theatreSlug} imageUrl={show.theatre_image_url} className={styles.contextImage} />
           </div>
         </section>
 

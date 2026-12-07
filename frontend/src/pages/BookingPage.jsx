@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Link, useParams } from 'react-router-dom'
 
 import { useApi } from '../app/ApiContext.jsx'
@@ -12,6 +13,7 @@ import {
   seatLabels,
   summarizeSeats,
 } from '../lib/booking.js'
+import { movieBackdrop } from '../lib/artwork.js'
 import { normalizePhone } from '../lib/phone.js'
 import { formatDateTimeWithZone } from '../lib/time.js'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'
@@ -234,15 +236,15 @@ export default function BookingPage() {
     ) : null
 
   return (
-    <div className="cs-page">
-      <div className={styles.headBand}>
+    <div className={`cs-page ${styles.bookingPage}`}>
+      {status !== 'confirmed' && <div className={styles.headBand}>
         <div className={styles.pageBand}>
           <Link to="/" className={styles.backLink}>
             ← All theatres
           </Link>
-          <h1>{show.movie_title}</h1>
+          <h1>{held ? 'Confirm your seats' : show.movie_title}</h1>
           <p className={styles.bandLede}>
-            {show.theatre_name} · {formatDateTimeWithZone(show.starts_at)}
+            {held ? 'Confirm with your name and phone number before the hold expires.' : show.theatre_name + ' · ' + formatDateTimeWithZone(show.starts_at)}
           </p>
         </div>
         <div className={styles.headSide}>
@@ -253,11 +255,8 @@ export default function BookingPage() {
               <Countdown expiresAt={booking.expires_at} serverTime={booking.server_time} />
             </span>
           ) : null}
-          <Link to="/lookup" className="cs-button cs-button--secondary cs-button--sm">
-            Find another booking
-          </Link>
         </div>
-      </div>
+      </div>}
 
       <div className={styles.noticeStack} aria-live="polite">
         {notice ? (
@@ -284,19 +283,10 @@ export default function BookingPage() {
         ) : null}
       </div>
 
-      <div className={styles.checkoutGrid}>
+      <div className={held || status === 'confirmed' ? styles.primaryColumn : styles.checkoutGrid}>
         <div className="cs-stack" style={{ '--stack-gap': '1.1rem' }}>
           {held ? (
-            <section className="cs-card" aria-labelledby="confirm-heading">
-              <div className={styles.checkoutHeader}>
-                <div className="cs-stack" style={{ '--stack-gap': '0.2rem' }}>
-                  <h2 id="confirm-heading">Confirm your seats</h2>
-                  <p className="cs-muted cs-text-sm">
-                    Seats are only yours once you confirm with your name and phone number.
-                  </p>
-                </div>
-              </div>
-
+            <section className="cs-card" aria-label="Confirmation details">
               <form className={styles.formCard} onSubmit={openConfirm} noValidate>
                 <div className={styles.checkoutFields}>
                   <div className="cs-field">
@@ -306,6 +296,7 @@ export default function BookingPage() {
                     <input
                       id="confirm-name"
                       className="cs-input"
+                      required
                       name="name"
                       autoComplete="name"
                       value={name}
@@ -325,6 +316,7 @@ export default function BookingPage() {
                       Phone number
                     </label>
                     <input
+                      required
                       id="confirm-phone"
                       className="cs-input"
                       name="phone"
@@ -341,8 +333,7 @@ export default function BookingPage() {
                       }
                     />
                     <p className="cs-field__help" id="confirm-phone-help">
-                      Use a 10-digit Indian mobile or include a country code. We only use it to
-                      find and cancel this booking.
+                      Use a 10-digit Indian mobile or include a country code.
                     </p>
                     {confirmErrors.phone ? (
                       <p className="cs-field__error" id="confirm-phone-error">
@@ -352,13 +343,21 @@ export default function BookingPage() {
                   </div>
                 </div>
 
-                <div className="cs-cluster cs-cluster--between">
+                <dl className={styles.selectionSummary}>
+                  <div><dt>Your selection</dt><dd className={styles.seatChips}>
+                    {seatChipLabels.map((label) => <span key={label} className={styles.seatChip}>{label}</span>)}
+                  </dd></div>
+                  <div><dt>Film</dt><dd>{show.movie_title}</dd></div>
+                  <div><dt>Theatre</dt><dd>{show.theatre_name}</dd></div>
+                  <div><dt>Showtime</dt><dd>{formatDateTimeWithZone(show.starts_at)}</dd></div>
+                </dl>
+                <div className={styles.checkoutActions}>
                   <button type="submit" className="cs-button cs-button--primary">
                     Review and confirm
                   </button>
                   <button
                     type="button"
-                    className="cs-button cs-button--ghost cs-button--sm"
+                    className="cs-button cs-button--secondary"
                     onClick={openCancel}
                   >
                     Cancel hold
@@ -369,60 +368,32 @@ export default function BookingPage() {
           ) : null}
 
           {status === 'confirmed' ? (
-            <section className={styles.ticketPass} aria-labelledby="confirmed-heading">
-              <div className={styles.ticketMain}>
-                <div className="cs-cluster cs-cluster--between">
-                  <span className="cs-eyebrow">Cinema ticket</span>
-                  <span className="cs-badge cs-badge--confirmed">Confirmed</span>
-                </div>
-                <h2 id="confirmed-heading">Booking confirmed</h2>
-                <p className="cs-text-sm">
-                  {seatSummary} at {show.theatre_name}. Keep the reference{' '}
-                  <span className={styles.reference}>{booking.reference}</span> handy at the door.
-                </p>
-                <div className={styles.seatChips}>
-                  {seatChipLabels.map((label) => (
-                    <span key={label} className={styles.seatChip}>
-                      {label}
-                    </span>
-                  ))}
-                </div>
-                <dl className={styles.ticketMetaGrid}>
-                  <div>
-                    <dt>Showtime</dt>
-                    <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
-                  </div>
-                  <div>
-                    <dt>Seats</dt>
-                    <dd>{seatSummary}</dd>
-                  </div>
-                  {booking.confirmed_at ? (
-                    <div>
-                      <dt>Confirmed</dt>
-                      <dd>{formatDateTimeWithZone(booking.confirmed_at)}</dd>
-                    </div>
-                  ) : null}
-                </dl>
-                <div className="cs-cluster">
-                  <Link to="/" className="cs-button cs-button--secondary cs-button--sm">
-                    Book another show
-                  </Link>
-                  <Link to="/lookup" className="cs-button cs-button--ghost cs-button--sm">
-                    Look up this booking
-                  </Link>
+            <section aria-labelledby="confirmed-heading" className={styles.ticketSection}>
+              <div className={styles.confirmedNotice}>
+                <CinemaIcon name="check" size={22} />
+                <div><h2 id="confirmed-heading">Booking confirmed</h2>
+                  <p>{seatSummary} at {show.theatre_name}. Keep your booking reference handy.</p>
                 </div>
               </div>
-
-              <div className={styles.ticketStub}>
-                <span className={styles.stubLabel}>
-                  <CinemaIcon name="ticket" size={15} />
-                  Admit reference
-                </span>
-                <strong className={styles.stubRef}>{booking.reference}</strong>
-                <span className="cs-text-sm cs-muted">
-                  {booking.seats.length} {booking.seats.length === 1 ? 'seat' : 'seats'}
-                </span>
-                <span className={styles.stubSeats}>{seatSummary}</span>
+              <div className={styles.ticketPass}>
+                <div className={styles.ticketMain}>
+                  <img className={styles.ticketArt} src={show.poster_url || movieBackdrop(show)} alt="" />
+                  <div className={styles.ticketDetails}>
+                    <h1>{show.movie_title}</h1>
+                    <p><CinemaIcon name="theatre" size={17} /> {show.theatre_name}</p>
+                    <p><CinemaIcon name="calendar" size={17} /> {formatDateTimeWithZone(show.starts_at)}</p>
+                    <p><CinemaIcon name="seat" size={17} /> {seatSummary}</p>
+                  </div>
+                </div>
+                <div className={styles.ticketStub}>
+                  <span className={styles.stubLabel}>Booking reference</span>
+                  <strong className={styles.stubRef}>{booking.reference}</strong>
+                  <QRCodeSVG value={booking.reference} aria-label="Booking reference QR code" marginSize={4} level="M" size={136} />
+                </div>
+              </div>
+              <div className={styles.ticketActions}>
+                <Link to="/" className="cs-button cs-button--primary">Book another show <CinemaIcon name="arrow" size={16} /></Link>
+                <Link to="/lookup" className="cs-button cs-button--secondary"><CinemaIcon name="search" size={16} /> Look up this booking</Link>
               </div>
             </section>
           ) : null}
@@ -519,7 +490,7 @@ export default function BookingPage() {
           ) : null}
         </div>
 
-        <aside className={styles.sidebar}>
+        {!held && status !== 'confirmed' && <aside className={styles.sidebar}>
           <div className={`cs-card ${styles.summaryCard}`}>
             <div className={styles.summaryHead}>
               <h2 className={styles.summaryTitle}>Booking summary</h2>
@@ -577,7 +548,7 @@ export default function BookingPage() {
               ) : null}
             </ul>
           </div>
-        </aside>
+        </aside>}
       </div>
 
       <Modal
