@@ -4,16 +4,17 @@ What the assignment required, what we deliberately chose, what we rejected, and 
 
 ## 1. Requirements versus deliberate choices
 
-The owner brief required: a local cinema booking app (Django REST Framework, React, PostgreSQL) with a theatre/show catalogue of one fixed hall per theatre, per-show seat availability, a five-minute hold, confirmation with name and phone, cancellation, phone-based lookup, a demo seed of at least two theatres with different layouts, exactly three Docker Compose services, and authentication explicitly out of scope — with correct behaviour under concurrent booking attempts.
+The owner brief required: a local cinema booking app (Django REST Framework, React, PostgreSQL) with a theatre/show catalogue of one fixed hall per theatre, per-show seat availability, a five-minute hold, confirmation with name and phone, cancellation, phone-based lookup, a demo seed of at least two theatres with different layouts, exactly three Docker Compose services, automatic migrations and seed data at startup, a readiness signal, an easy default startup (works with no environment file), and authentication explicitly out of scope — with correct behaviour under concurrent booking attempts.
 
-Everything else was a design decision. This table separates the two:
+The table below identifies the key requirements and the key choices; it is not an exhaustive ledger of every detail:
 
 | Required by the brief | Chosen deliberately (not demanded) |
 |---|---|
 | Theatre + show catalogue | Snapshot inventory model: `ShowSeat` rows copied per show |
 | One fixed hall per theatre, layout fixed after creation | No seat-editing path exists in the app; `PROTECT` guards referenced rows against deletes |
 | At least two seeded theatres with different layouts | The specific demo theatres ("lotus" 3×5, "marigold" 4×6) and their films |
-| Exactly three Compose services (db, backend, frontend) | Loopback-only publishing; dev servers inside the containers; the healthcheck chain |
+| Exactly three Compose services (db, backend, frontend) | Loopback-only publishing; dev servers inside the containers |
+| Automatic migrations and seed at startup; a readiness signal; easy default startup | The implementation-specific healthcheck chain (`pg_isready` → `/api/health/` `SELECT 1` → frontend `id="root"` probe) and the `backend/Dockerfile` CMD order |
 | Per-show seat availability | Status computed from effective state on read |
 | Five-minute hold | Lazy expiry — no background job to release seats |
 | Confirm with name and phone | Replayable confirm; conflict on different details |
