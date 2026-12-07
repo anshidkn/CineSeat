@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 
 import { useApi } from '../app/ApiContext.jsx'
 import { useDocumentTitle } from '../app/useDocumentTitle.js'
-import { bookingStatusLabel, summarizeSeats } from '../lib/booking.js'
+import { bookingStatusLabel, seatLabels, summarizeSeats } from '../lib/booking.js'
 import { normalizePhone } from '../lib/phone.js'
 import { formatDateTimeWithZone } from '../lib/time.js'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
-import styles from './pages.module.css'
+import styles from './booking.module.css'
 
 export default function LookupPage() {
   useDocumentTitle('Find a booking')
@@ -48,17 +48,12 @@ export default function LookupPage() {
 
   return (
     <div className={`cs-page ${styles.lookupPage}`}>
-      <div className={styles.bookingHead}>
-        <div className="cs-stack" style={{ '--stack-gap': '0.25rem' }}>
-          <p className="cs-eyebrow">Bookings</p>
-          <h1>Find a booking</h1>
-          <p className="cs-lede">
-            Use the phone number from your confirmation to find confirmed and cancelled bookings.
-          </p>
-        </div>
-        <Link to="/" className="cs-button cs-button--secondary cs-button--sm">
-          Browse theatres
-        </Link>
+      <div className={styles.pageBand}>
+        <p className={styles.crumbs}>Bookings / Lookup</p>
+        <h1>Find a booking</h1>
+        <p className={styles.bandLede}>
+          Use the phone number from your confirmation to find confirmed and cancelled bookings.
+        </p>
       </div>
 
       <section className="cs-card" aria-labelledby="lookup-heading">
@@ -107,7 +102,7 @@ export default function LookupPage() {
       </section>
 
       <section aria-labelledby="results-heading" className="cs-stack">
-        <div className={styles.sectionHead}>
+        <div className="cs-cluster cs-cluster--between">
           <h2 id="results-heading">Results</h2>
           {status === 'ready' ? (
             <p className="cs-muted cs-text-sm" role="status" aria-live="polite">
@@ -154,11 +149,17 @@ export default function LookupPage() {
                     </span>
                     <span className={styles.reference}>{booking.reference}</span>
                   </div>
-                  <h3 className={styles.showTitle}>{booking.show.movie_title}</h3>
-                  <div className={styles.showMeta}>
+                  <h3 className={styles.resultTitle}>{booking.show.movie_title}</h3>
+                  <div className={styles.resultMeta}>
                     <span>{booking.show.theatre_name}</span>
                     <span>{formatDateTimeWithZone(booking.show.starts_at)}</span>
-                    <span>{summarizeSeats(booking.seats)}</span>
+                  </div>
+                  <div className={styles.seatChips}>
+                    {seatLabels(booking.seats).map((label) => (
+                      <span key={label} className={styles.seatChip}>
+                        {label}
+                      </span>
+                    ))}
                   </div>
                   {booking.cancelled_at ? (
                     <p className="cs-text-sm cs-muted">

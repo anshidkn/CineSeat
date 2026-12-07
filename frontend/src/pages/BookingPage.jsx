@@ -9,6 +9,7 @@ import {
   bookingStatusLabel,
   canCancelBooking,
   effectiveBookingStatus,
+  seatLabels,
   summarizeSeats,
 } from '../lib/booking.js'
 import { normalizePhone } from '../lib/phone.js'
@@ -18,7 +19,7 @@ import { Countdown } from '../components/Countdown.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
-import styles from './pages.module.css'
+import styles from './booking.module.css'
 
 export default function BookingPage() {
   const { reference } = useParams()
@@ -212,6 +213,7 @@ export default function BookingPage() {
 
   const show = booking.show
   const seatSummary = summarizeSeats(booking.seats)
+  const seatChipLabels = seatLabels(booking.seats)
   const retryAction =
     notice?.retry === 'confirm' ? (
       <button
@@ -233,19 +235,24 @@ export default function BookingPage() {
 
   return (
     <div className="cs-page">
-      <div className={styles.bookingHead}>
-        <div className="cs-stack" style={{ '--stack-gap': '0.3rem' }}>
+      <div className={styles.headBand}>
+        <div className={styles.pageBand}>
           <Link to="/" className={styles.backLink}>
             ← All theatres
           </Link>
-          <p className="cs-eyebrow">Booking</p>
           <h1>{show.movie_title}</h1>
-          <p className="cs-muted cs-text-sm">
+          <p className={styles.bandLede}>
             {show.theatre_name} · {formatDateTimeWithZone(show.starts_at)}
           </p>
         </div>
-        <div className="cs-cluster">
+        <div className={styles.headSide}>
           <span className={`cs-badge cs-badge--${status}`}>{bookingStatusLabel(status)}</span>
+          {held ? (
+            <span className={styles.headCountdown}>
+              <CinemaIcon name="clock" size={14} />
+              <Countdown expiresAt={booking.expires_at} serverTime={booking.server_time} />
+            </span>
+          ) : null}
           <Link to="/lookup" className="cs-button cs-button--secondary cs-button--sm">
             Find another booking
           </Link>
@@ -288,7 +295,6 @@ export default function BookingPage() {
                     Seats are only yours once you confirm with your name and phone number.
                   </p>
                 </div>
-                <Countdown expiresAt={booking.expires_at} serverTime={booking.server_time} />
               </div>
 
               <form className={styles.formCard} onSubmit={openConfirm} noValidate>
@@ -352,7 +358,7 @@ export default function BookingPage() {
                   </button>
                   <button
                     type="button"
-                    className="cs-button cs-button--danger cs-button--sm"
+                    className="cs-button cs-button--ghost cs-button--sm"
                     onClick={openCancel}
                   >
                     Cancel hold
@@ -374,6 +380,13 @@ export default function BookingPage() {
                   {seatSummary} at {show.theatre_name}. Keep the reference{' '}
                   <span className={styles.reference}>{booking.reference}</span> handy at the door.
                 </p>
+                <div className={styles.seatChips}>
+                  {seatChipLabels.map((label) => (
+                    <span key={label} className={styles.seatChip}>
+                      {label}
+                    </span>
+                  ))}
+                </div>
                 <dl className={styles.ticketMetaGrid}>
                   <div>
                     <dt>Showtime</dt>
@@ -508,8 +521,8 @@ export default function BookingPage() {
 
         <aside className={styles.sidebar}>
           <div className={`cs-card ${styles.summaryCard}`}>
-            <div className="cs-cluster cs-cluster--between">
-              <h2 style={{ fontSize: '1.2rem' }}>Booking summary</h2>
+            <div className={styles.summaryHead}>
+              <h2 className={styles.summaryTitle}>Booking summary</h2>
               <span className={styles.reference}>{booking.reference}</span>
             </div>
             <dl className="cs-details">
@@ -519,11 +532,19 @@ export default function BookingPage() {
               <dd>{show.theatre_name}</dd>
               <dt>Starts</dt>
               <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
-              <dt>Seats</dt>
-              <dd>{seatSummary}</dd>
               <dt>Status</dt>
               <dd>{bookingStatusLabel(status)}</dd>
             </dl>
+            <div className="cs-stack" style={{ '--stack-gap': '0.3rem' }}>
+              <p className="cs-muted cs-text-sm">Seats</p>
+              <div className={styles.seatChips}>
+                {seatChipLabels.map((label) => (
+                  <span key={label} className={styles.seatChip}>
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
 
             <hr className="cs-divider" />
             <h3>Timeline</h3>

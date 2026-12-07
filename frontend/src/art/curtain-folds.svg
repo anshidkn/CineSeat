@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" role="img">
+  <rect width="1200" height="220" fill="#5c1522"/>
+  <defs>
+    <linearGradient id="cf-fold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7c2230"/>
+      <stop offset="0.5" stop-color="#9c2f3d"/>
+      <stop offset="1" stop-color="#611a26"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#cf-fold)">
+    <path d="M0 0h100v220H0z"/><path d="M100 0h100L150 220h-50z" opacity="0.55"/>
+    <path d="M200 0h100v220H200z"/><path d="M300 0h100L350 220h-50z" opacity="0.55"/>
+    <path d="M400 0h100v220H400z"/><path d="M500 0h100L550 220h-50z" opacity="0.55"/>
+    <path d="M600 0h100v220H600z"/><path d="M700 0h100L750 220h-50z" opacity="0.55"/>
+    <path d="M800 0h100v220H800z"/><path d="M900 0h100L950 220h-50z" opacity="0.55"/>
+    <path d="M1000 0h100v220h-100z"/><path d="M1100 0h100L1150 220h-50z" opacity="0.55"/>
+  </g>
+  <g stroke="#3f0e18" stroke-width="6" opacity="0.35">
+    <path d="M100 0v220M200 0v220M300 0v220M400 0v220M500 0v220M600 0v220M700 0v220M800 0v220M900 0v220M1000 0v220M1100 0v220"/>
+  </g>
+  <rect y="186" width="1200" height="10" fill="#c9962f"/>
+  <rect y="198" width="1200" height="6" fill="#8a5f1c"/>
+  <g fill="#e8c268" opacity="0.8">
+    <circle cx="120" cy="191" r="3"/><circle cx="360" cy="191" r="3"/><circle cx="600" cy="191" r="3"/>
+    <circle cx="840" cy="191" r="3"/><circle cx="1080" cy="191" r="3"/>
+  </g>
+</svg>
