@@ -4,21 +4,23 @@ What the assignment required, what we deliberately chose, what we rejected, and 
 
 ## 1. Requirements versus deliberate choices
 
-The owner brief required: a local cinema booking app (Django REST Framework, React, PostgreSQL) with a theatre/show catalogue, a seat map with per-show availability, a five-minute hold, confirmation with name and phone, cancellation, phone-based lookup, a demo seed, and Docker Compose startup — with correct behaviour under concurrent booking attempts.
+The owner brief required: a local cinema booking app (Django REST Framework, React, PostgreSQL) with a theatre/show catalogue of one fixed hall per theatre, per-show seat availability, a five-minute hold, confirmation with name and phone, cancellation, phone-based lookup, a demo seed of at least two theatres with different layouts, exactly three Docker Compose services, and authentication explicitly out of scope — with correct behaviour under concurrent booking attempts.
 
 Everything else was a design decision. This table separates the two:
 
 | Required by the brief | Chosen deliberately (not demanded) |
 |---|---|
-| Theatre + show catalogue | One fixed hall per theatre; seat layout immutable after creation |
-| Per-show seat availability | Snapshot inventory model (`ShowSeat` per show) |
+| Theatre + show catalogue | Snapshot inventory model: `ShowSeat` rows copied per show |
+| One fixed hall per theatre, layout fixed after creation | No seat-editing path exists in the app; `PROTECT` guards referenced rows against deletes |
+| At least two seeded theatres with different layouts | The specific demo theatres ("lotus" 3×5, "marigold" 4×6) and their films |
+| Exactly three Compose services (db, backend, frontend) | Loopback-only publishing; dev servers inside the containers; the healthcheck chain |
+| Per-show seat availability | Status computed from effective state on read |
 | Five-minute hold | Lazy expiry — no background job to release seats |
 | Confirm with name and phone | Replayable confirm; conflict on different details |
 | Cancel a booking | Phone proof for confirmed bookings; history rows retained |
-| Phone lookup | Lookup returns confirmed + cancelled only; no names/phones in responses |
-| Concurrency-safe booking | Ascending primary-key row locks; database clock; idempotency key |
-| Demo seed + Compose | Two theatres with different layouts; three services; loopback-only ports |
-| Local assignment scope | No authentication anywhere; open operator panel |
+| Phone lookup | Coverage is confirmations and cancellations of confirmed bookings |
+| Concurrency-safe booking | Ascending primary-key row locks; database clock; idempotency key; 1–8 seat cap |
+| Authentication out of scope | Open operator panel; phone-as-credential; loopback binding as the practical boundary |
 
 The sections below give the reasoning and the alternatives for each major choice.
 
@@ -29,7 +31,7 @@ The sections below give the reasoning and the alternatives for each major choice
 **Alternatives and tradeoffs.**
 - *A periodic sweeper* (`release_expired` style job flipping rows every N seconds) would make the database state visually self-consistent, but adds a second process to deploy, a second clock to reason about, and a window (up to N seconds) where the sweeper and a live request race anyway. It also fails silently if the job dies.
 - *PostgreSQL TTL / scheduled cleanup inside the database* keeps state tidy but couples the schema to operational machinery for no correctness gain.
-- The lazy design has one cost: rows with stale `current_booking` pointers linger until the seat is rebooked. For a local assignment with two demo theatres that is unmeasurable; in a real system a periodic vacuum of expired pointers would be a hygiene job, not a correctness one.
+- The lazy design has one cost: rows with stale `current_booking` pointers linger until the seat is rebooked. We have not measured that cost and make no claim about its size; in a real system it would be measured, and a periodic vacuum of expired pointers would be a hygiene job, not a correctness one.
 
 **Why it is safe.** Every decision point samples the database clock *after* acquiring locks (`create_hold` at services.py line 75; `confirm_booking` at line 124), so a hold that expires mid-wait is still seen as expired. The tests `test_expiry_is_sampled_after_waiting_for_seat_lock` and `test_confirm_rereads_expiry_after_waiting_for_seat_lock` (`backend/bookings/tests.py` lines 250–302) verify this against genuine lock waits.
 
@@ -53,39 +55,45 @@ The sections below give the reasoning and the alternatives for each major choice
 - *Current pointer only, history derived from a status audit log:* possible, but `BookingSeat` doubles as the idempotency replay evidence (`_check_replay()` at services.py lines 57–60 compares the historical set), so it earns its place in the primary design.
 - *History table plus a "released" flag on the pointer:* rejected; the nullable pointer plus effective-status computation already answers "is this seat free" without a flag to keep in sync.
 
-**Consequence.** Old, cancelled, and expired bookings keep their seats in phone lookup forever (`api.lookup`, `backend/config/api.py` lines 170–176), and a stale cancellation can never clear a newer allocation's pointer — both proven at tests.py lines 107–124.
+**Consequence.** Confirmations — and their later cancellations — keep their seats in phone lookup for as long as the data lives (`api.lookup`, `backend/config/api.py` lines 170–176). Only confirmation records a phone, so that is the full extent of phone coverage; expired holds never appear in lookup and are reachable only by reference, where they read as `expired`. Independently of lookup, a stale cancellation can never clear a newer allocation's pointer — proven at tests.py lines 107–124.
 
-## 5. Three services
+## 5. Three services (required) — and what about them is a choice
 
-**Decision.** `docker-compose.yml` runs `db` (PostgreSQL 17 with a named volume), `backend` (Django), and `frontend` (Vite dev server proxying `/api/`), each with a real healthcheck and dependent start ordering (lines 1–57).
+**Requirement.** The assignment specified exactly three services: `db` (PostgreSQL with a named volume), `backend` (Django), and `frontend` (Vite dev server proxying `/api/`), as in `docker-compose.yml` lines 1–57.
 
-**Alternatives and tradeoffs.**
-- *Single container running everything:* fewer moving parts, but one crash takes the whole stack, the database has no independent lifecycle (bookings would not survive rebuilds), and it teaches nothing about the production topology the assignment mirrors.
-- *Two services (db + combined app):* loses the independent frontend healthcheck and the ability to rebuild the UI alone — the README's "try a small change" flow relies on rebuilding just the frontend container.
+**Decisions within that requirement.** Which image and version (`postgres:17.12-bookworm`, line 3), the named `postgres-data` volume (line 59), loopback-only port publishing (lines 30 and 47), the healthcheck chain with dependent start ordering, and running the development servers (`runserver`, Vite dev) inside the containers.
+
+**Alternatives for the deployment shape, had it been open.**
+- *A single container running everything:* fewer moving parts, and a named volume could still preserve the database across rebuilds — so data survival is not the differentiator. What the split buys is independent lifecycle: one crash or rebuild takes only one service, the frontend can be rebuilt alone (the README's "try a small change" flow depends on that), and each service's health is observed separately.
+- *Two services (db + combined app):* loses the independent frontend healthcheck and the single-service rebuild story.
 - *Production-style nginx + built React bundle:* closer to production but slower to iterate and more moving parts than a local assignment warrants. The Vite proxy keeps one origin for the browser (no CORS) while preserving the split.
 
-**Tradeoff accepted.** The dev servers (`runserver`, Vite dev) are not production servers; this is stated in the README and is the right call for the local scope.
+**Tradeoff accepted.** The dev servers are not production servers; this is stated in the README and is the right call for the local scope.
 
-## 6. Local access and the open operator panel
+## 6. Local access (authentication out of scope)
 
-**Decision.** No authentication or permission classes anywhere (`backend/config/settings.py` lines 44–48); the React operator panel at `/admin/` and `POST /api/operator/shows/` are open; phone lookup trusts the phone number as the credential. All published ports bind to `127.0.0.1` (`docker-compose.yml` lines 30 and 47).
+**Requirement.** The assignment placed authentication out of scope: no authentication or permission classes anywhere (`backend/config/settings.py` lines 44–48); the React operator panel at `/admin/` and `POST /api/operator/shows/` are open; phone lookup trusts the phone number as the credential.
 
-**Alternatives and tradeoffs.**
-- *Django admin with a superuser:* would add accounts, secrets, and a migration to manage, none of which the booking flow needs locally.
-- *A shared operator token:* marginally safer, but the only realistic threat on loopback is the person who already controls the machine.
-- *Binding to all interfaces for LAN demos:* rejected deliberately; the README's "Local assignment access" section says to keep the ports on loopback. Anyone who can reach the endpoints can schedule shows, and anyone who knows a phone number can look up and cancel that number's bookings.
-
-**Consequence.** The system is a demo by design. Hardening (auth, rate limits, real identity proof) is a documented non-goal, not an oversight.
-
-## 7. Fixed one-hall layouts
-
-**Decision.** A `Theatre` is one fixed hall: `Seat` rows are created once (by the seed's `get_or_create` loop, `backend/theatres/management/commands/seed_demo.py` lines 24–29, or by hand) and never change; every `Show` snapshots the current layout into `ShowSeat` inventory at creation (`Show.create_with_inventory()`, `backend/theatres/models.py` lines 40–48). All deletes are `PROTECT` (theatres/models.py line 14; bookings/models.py lines 13, 28–29, 37–38).
+**Decisions within that requirement.** Binding every published port to `127.0.0.1` (`docker-compose.yml` lines 30 and 47), and the phone-as-credential mechanics of lookup and cancellation.
 
 **Alternatives and tradeoffs.**
-- *Multiple screens per theatre with per-screen layouts:* more realistic for a cinema chain, but doubles the model graph (Screen, per-screen seats, per-show-per-screen inventory) for zero teaching value in the booking transactions, which are the actual hard part.
-- *Editing a theatre's seats after shows exist:* would force a policy decision per existing show (re-snapshot? leave stale?). Making seats immutable via `PROTECT` and building inventory only at show creation sidesteps the whole class of bugs.
+- *Django admin with a superuser:* would add accounts, secrets, and a migration to manage, none of which the booking flow needs locally — and it would exceed the assignment's scope.
+- *A shared operator token:* marginally safer, but adds secrets to manage for no assignment value.
+- *Binding to all interfaces for LAN demos:* rejected deliberately; the README's "Local assignment access" section says to keep the ports on loopback. Loopback is a practical boundary, not a guarantee: other processes on the same machine can still reach the endpoints, and anyone who does can schedule shows, and anyone who knows a phone number can look up and cancel that number's bookings.
 
-**Consequence.** Adding a "third theatre" means adding a seed row, not a schema change (see the walkthrough exercises).
+**Consequence.** The system is a demo by design. Hardening (auth, rate limits, real identity proof) is outside the assignment's scope, not an oversight.
+
+## 7. Fixed one-hall layouts (required) — inventory snapshots as the choice
+
+**Requirement.** A `Theatre` is one fixed hall, and its layout is fixed after creation: `Seat` rows are written once (by the seed's `get_or_create` loop, `backend/theatres/management/commands/seed_demo.py` lines 24–29) and the application offers no path that edits or deletes them afterwards.
+
+**Decision.** The *choice* is the snapshot inventory model: every `Show` copies the current layout into `ShowSeat` inventory at creation (`Show.create_with_inventory()`, `backend/theatres/models.py` lines 40–48). Note that `PROTECT` (theatres/models.py line 14; bookings/models.py lines 13, 28–29, 37–38) prevents Django from *deleting* referenced rows — it does not prevent updates; what actually keeps a layout fixed is that no editing path exists.
+
+**Alternatives and tradeoffs.**
+- *Multiple screens per theatre with per-screen layouts:* more realistic for a cinema chain, but doubles the model graph (Screen, per-screen seats, per-show-per-screen inventory) for zero teaching value in the booking transactions, which are the actual hard part — and it would depart from the required one-hall model.
+- *Editing a theatre's seats after shows exist:* would force a policy decision per existing show (re-snapshot? leave stale?). Having no editing path at all, and building inventory only at show creation, sidesteps the whole class of bugs.
+
+**Consequence.** Adding a "third theatre" means adding a seed row, not a schema change (see the walkthrough exercises). The seed itself is repeatable for the same target date (`get_or_create` plus an exists-check on shows, `seed_demo.py` lines 30–32); across days, startup adds the new day's "tomorrow" shows while everything already stored — seats, shows, bookings — stays.
 
 ## 8. The seat cap: why 1–8
 
