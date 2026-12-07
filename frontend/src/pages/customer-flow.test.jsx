@@ -145,4 +145,27 @@ describe('customer booking flow', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Hold cancelled')).toBeInTheDocument()
   })
+
+  it('renders a confirmed ticket stub cleanly for a full UUID reference and long movie title', async () => {
+    const fullUuid = '550e8400-e29b-41d4-a716-446655440000'
+    const longTitle = 'The Extraordinarily Long Midnight Retrospective Screening of Cinema History'
+    const { api } = createTestApi({
+      seed: {
+        theatres: [{ id: 1, slug: 'grand', name: 'Grand Cinema', layout: { rows: 2, columns: 4 } }],
+        shows: [{ id: 11, theatre_id: 1, movie_title: longTitle, starts_at: '2026-12-06T18:00:00+05:30' }],
+        bookings: [],
+      },
+      referenceFactory: () => fullUuid,
+    })
+    const held = await api.createHold(11, { seatIds: [11001, 11002], requestId: 'uuid-stub' })
+    await api.confirmBooking(held.reference, { name: 'Asha Rao', phone: '9876543210' })
+
+    renderApp(api, { route: `/bookings/${fullUuid}` })
+
+    expect(await screen.findByRole('heading', { name: 'Booking confirmed' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: longTitle })).toBeInTheDocument()
+    expect(screen.getAllByText(fullUuid).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('link', { name: 'Book another show' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Look up this booking' })).toHaveAttribute('href', '/lookup')
+  })
 })

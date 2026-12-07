@@ -8,6 +8,7 @@ import { MAX_SEATS_PER_BOOKING } from '../config.js'
 import { describeSeatCount, summarizeSeats } from '../lib/booking.js'
 import { createRequestId } from '../lib/id.js'
 import { formatDateTimeWithZone } from '../lib/time.js'
+import { CinemaIcon } from '../components/CinemaIcon.jsx'
 import { ErrorState, LoadingState } from '../components/States.jsx'
 import { StatusBanner } from '../components/StatusBanner.jsx'
 import { SeatLegend, SeatMap } from '../components/SeatMap.jsx'
@@ -162,16 +163,27 @@ export default function SeatMapPage() {
 
   const { show, map } = data
   const isBookable = map.is_bookable
+  const availableCount = map.seats.filter((seat) => seat.status === 'available').length
 
   return (
     <div className="cs-page">
       <div className={styles.bookingHead}>
-        <Link to={backTo} className={styles.backLink}>
-          ← {theatreSlug ? 'Back to shows' : 'All theatres'}
-        </Link>
-        <p className="cs-eyebrow">{show.theatre_name}</p>
-        <h1>{show.movie_title}</h1>
-        <p className={styles.dateTag}>{formatDateTimeWithZone(show.starts_at)}</p>
+        <div className="cs-stack" style={{ '--stack-gap': '0.3rem' }}>
+          <Link to={backTo} className={styles.backLink}>
+            ← {theatreSlug ? 'Back to shows' : 'All theatres'}
+          </Link>
+          <p className="cs-eyebrow">{show.theatre_name}</p>
+          <h1>{show.movie_title}</h1>
+        </div>
+        <div className={styles.showContextChips}>
+          <span className={styles.dateTag}>
+            <CinemaIcon name="clock" size={14} />
+            {formatDateTimeWithZone(show.starts_at)}
+          </span>
+          <span className={`cs-badge ${isBookable ? 'cs-badge--bookable' : 'cs-badge--closed'}`}>
+            {isBookable ? `${availableCount} of ${map.seats.length} open` : 'Booking closed'}
+          </span>
+        </div>
       </div>
 
       <div className={styles.noticeStack}>
@@ -212,9 +224,12 @@ export default function SeatMapPage() {
         className={styles.seatLayout}
         aria-busy={refreshing || checking ? 'true' : 'false'}
       >
-        <section className="cs-card" aria-labelledby="seat-map-title">
+        <section className={`cs-card ${styles.seatCard}`} aria-labelledby="seat-map-title">
           <div className={styles.sectionHead}>
             <h2 id="seat-map-title">Choose your seats</h2>
+            <span className="cs-muted cs-text-sm">
+              Up to {MAX_SEATS} seats per hold
+            </span>
           </div>
           <p className={styles.seatHint}>Scroll sideways to see every seat in the row.</p>
           <SeatMap
@@ -230,7 +245,7 @@ export default function SeatMapPage() {
         <aside className={styles.sidebar}>
           <div className={`cs-card ${styles.summaryCard}`}>
             <div className="cs-cluster cs-cluster--between">
-              <h2 style={{ fontSize: '1.4rem' }}>Your selection</h2>
+              <h2 style={{ fontSize: '1.25rem' }}>Your selection</h2>
               <span className="cs-badge cs-badge--bookable" aria-hidden="true">
                 {selectedSeats.length}/{MAX_SEATS}
               </span>
@@ -262,45 +277,49 @@ export default function SeatMapPage() {
             {limitNotice ? <p className="cs-field__error">{limitNotice}</p> : null}
 
             <dl className={styles.ticketDetails}>
-              <dt>Film</dt><dd>{show.movie_title}</dd>
-              <dt>Theatre</dt><dd>{show.theatre_name}</dd>
-              <dt>Showtime</dt><dd>{formatDateTimeWithZone(show.starts_at)}</dd>
+              <dt>Film</dt>
+              <dd>{show.movie_title}</dd>
+              <dt>Theatre</dt>
+              <dd>{show.theatre_name}</dd>
+              <dt>Showtime</dt>
+              <dd>{formatDateTimeWithZone(show.starts_at)}</dd>
             </dl>
 
-            <button
-              type="button"
-              className="cs-button cs-button--primary cs-button--block"
-              onClick={holdSeats}
-              disabled={!isBookable || selectedSeats.length === 0 || checking}
-            >
-              {checking
-                ? 'Holding seats…'
-                : selectedSeats.length === 0
-                  ? 'Select seats to continue'
-                  : `Hold ${describeSeatCount(selectedSeats.length)} for 5 minutes`}
-            </button>
-
-            {selectedSeats.length > 0 && !checking ? (
+            <div className={styles.summaryActions}>
               <button
                 type="button"
-                className="cs-button cs-button--ghost cs-button--block"
-                onClick={() => {
-                  setSelected(new Set())
-                  setNotice(null)
-                  setLimitNotice('')
-                  attemptRef.current = null
-                }}
+                className="cs-button cs-button--primary cs-button--block"
+                onClick={holdSeats}
+                disabled={!isBookable || selectedSeats.length === 0 || checking}
               >
-                Clear selection
+                {checking
+                  ? 'Holding seats…'
+                  : selectedSeats.length === 0
+                    ? 'Select seats to continue'
+                    : `Hold ${describeSeatCount(selectedSeats.length)} for 5 minutes`}
               </button>
-            ) : null}
+
+              {selectedSeats.length > 0 && !checking ? (
+                <button
+                  type="button"
+                  className="cs-button cs-button--ghost cs-button--block cs-button--sm"
+                  onClick={() => {
+                    setSelected(new Set())
+                    setNotice(null)
+                    setLimitNotice('')
+                    attemptRef.current = null
+                  }}
+                >
+                  Clear selection
+                </button>
+              ) : null}
+            </div>
 
             <hr className="cs-divider" />
             <p className="cs-text-sm cs-muted">
               Confirm your seats within five minutes of placing a hold.
             </p>
           </div>
-
         </aside>
       </div>
     </div>

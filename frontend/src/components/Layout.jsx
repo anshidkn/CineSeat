@@ -21,13 +21,25 @@ function useRouteFocus() {
 
 function Brand({ to, suffix }) {
   return (
-    <Link to={to} className={styles.brand} aria-label={suffix ? `${APP_NAME} operator home` : `${APP_NAME} home`}>
+    <Link
+      to={to}
+      className={styles.brand}
+      aria-label={suffix ? `${APP_NAME} operator home` : `${APP_NAME} home`}
+    >
       <span className={styles.mark} aria-hidden="true">
-        <CinemaIcon name="ticket" size={32} />
+        <CinemaIcon name="ticket" size={20} />
       </span>
-      <span className={styles.brandName}>
-        <span>Cine<i>Seat</i></span>
-        {suffix ? <span className={styles.adminTag}>{suffix}</span> : null}
+      <span className={styles.brandText}>
+        <span className={styles.brandName}>
+          Cine<i>Seat</i>
+        </span>
+        <span className={styles.brandSub}>
+          {suffix ? (
+            <span className={styles.adminTag}>{suffix}</span>
+          ) : (
+            <span className={styles.customerTag}>Theatre Booking</span>
+          )}
+        </span>
       </span>
     </Link>
   )
@@ -61,19 +73,24 @@ export function Layout() {
               end
               className={({ isActive }) => (isActive ? styles.navActive : undefined)}
             >
-              Theatres
+              <CinemaIcon name="theatre" size={16} />
+              <span>Theatres</span>
             </NavLink>
             <NavLink
               to="/lookup"
               className={({ isActive }) => (isActive ? styles.navActive : undefined)}
             >
-              <CinemaIcon name="ticket" /> Find booking
+              <CinemaIcon name="ticket" size={16} />
+              <span>Find booking</span>
             </NavLink>
             <NavLink
               to="/admin"
-              className={({ isActive }) => (isActive ? styles.navActive : undefined)}
+              className={({ isActive }) =>
+                `${styles.navOperator} ${isActive ? styles.navActive : ''}`
+              }
             >
-              Operator <CinemaIcon name="arrow" size={16} />
+              <span>Operator</span>
+              <CinemaIcon name="arrow" size={15} />
             </NavLink>
           </nav>
         </div>
@@ -90,25 +107,50 @@ export function Layout() {
 
 export function AdminLayout() {
   const mainRef = useRouteFocus()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const sections = [
     ['theatres', 'theatre', 'Theatres'],
     ['schedule', 'calendar', 'Show schedule'],
     ['create-show', 'add', 'Create a show'],
     ['availability', 'seat', 'Seat availability'],
   ]
+  const onAdminIndex = /^\/admin\/?$/.test(pathname)
 
   return (
     <div className={styles.operatorShell}>
-      <a className="cs-skip-link" href="#main">Skip to content</a>
+      <a className="cs-skip-link" href="#main">
+        Skip to content
+      </a>
       <aside className={styles.operatorRail}>
         <Brand to="/admin" suffix="Operator" />
         <nav className={styles.operatorNav} aria-label="Operator">
-          {/^\/admin\/?$/.test(pathname) ? sections.map(([id, icon, title]) => (
-            <a key={id} href={`#${id}`}><CinemaIcon name={icon} />{title}</a>
-          )) : <Link to="/admin">Shows</Link>}
+          {onAdminIndex ? (
+            sections.map(([id, icon, title], index) => {
+              const active = hash === `#${id}` || (!hash && index === 3)
+              return (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  className={active ? styles.operatorNavActive : undefined}
+                >
+                  <CinemaIcon name={icon} size={17} />
+                  <span>{title}</span>
+                </a>
+              )
+            })
+          ) : (
+            <Link to="/admin">
+              <CinemaIcon name="calendar" size={17} />
+              <span>Shows</span>
+            </Link>
+          )}
         </nav>
-        <Link to="/" className={styles.customerLink}><CinemaIcon name="arrow" /> Customer site</Link>
+        <div className={styles.railFooter}>
+          <Link to="/" className={styles.customerLink}>
+            <CinemaIcon name="arrow" size={16} />
+            <span>Customer site</span>
+          </Link>
+        </div>
       </aside>
       <main id="main" ref={mainRef} tabIndex={-1} className={styles.operatorMain}>
         <Outlet />
