@@ -132,7 +132,7 @@ This project was built with AI assistance, disclosed plainly:
 - **OpenCode Go GLM-5.3 (Default)** authored this documentation set (the code walkthrough, this decision record, and the interview practice guide).
 - **AGY Gemini 4 Hydrogen (High)** patched the frontend.
 - **OpenCode Go GLM-5.3-Flash** independently checked the release.
-- The **owner** supplied the requirements, references, and approvals. The original brief specifies root `README.md` setup and URLs but does not name this record or its location; placing it at the repository root meets the currently requested layout, not a claimed original requirement.
+- The **owner** supplied the requirements, references, and approvals. The original brief requires a complete README with commands and URLs but did not explicitly specify even README placement; the brief likewise does not name this record or its location. Root placement for both meets the currently requested layout, not a claimed original requirement.
 
 Corrections made along the way, with evidence in the local commit history:
 

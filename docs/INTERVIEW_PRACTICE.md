@@ -13,7 +13,7 @@ Two corrections from that record are worth knowing before you practise, because 
 
 ## Setting up a practice environment (safe PowerShell)
 
-Practice must never touch your main checkout or its data. These commands create a **sibling worktree** from your local Desktop main, put the practice stack on separate ports under a separate Compose project name, and stop it without removing data. Each `git` command is checked before the next step runs, so a failure never leaves you in a half-changed state.
+Practice must never touch your main checkout or its data. Run this setup in a **separate PowerShell window** so the port environment variables you set here cannot leak into your routine Desktop commands. These commands create a **sibling worktree** from your local Desktop main, put the practice stack on separate ports under a separate Compose project name, and stop it without removing data. Guards are placed where they matter — the status check and the worktree creation gate the steps that follow.
 
 ```powershell
 # 1. Check the Desktop checkout state before anything else.
@@ -22,7 +22,7 @@ git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1 --branch
 # and the commands below do not proceed on the assumption that the tree is clean.
 
 # 2. Create the practice worktree on its own branch, from the explicit starting ref (main).
-git -C C:\Users\hp\Desktop\CineSeat worktree add C:\Users\hp\Desktop\CineSeat-Practice -b interview-practice main
+git -C C:\Users\hp\Desktop\CineSeat worktree add -b interview-practice C:\Users\hp\Desktop\CineSeat-Practice main
 if ($LASTEXITCODE -ne 0) { throw "Worktree creation failed; staying where you are." }
 
 # 3. Only now switch directories.
@@ -95,7 +95,7 @@ Fifteen numbered, distinct, progressive exercises. Each has a goal, the real sou
    **Goal:** change the site's primary action look without touching any component.
    **Source:** the tokens in [tokens.css](../frontend/src/styles/tokens.css), consumed by [global.css](../frontend/src/styles/global.css).
    **Hint:** the README's "Try a small change" section recommends exactly this file; edit a token value, not a component's inline style.
-   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm run build`, then rebuild the frontend and refresh the browser.
+   **Verify:** rebuild the frontend first (`docker compose -f .\docker-compose.yml -p cineseat-practice up --build -d --wait frontend`), so the container carries your edit, then `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm run build`, then refresh the browser.
    **Expected:** the build succeeds, the button's appearance changes site-wide, and `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test` still passes (Vitest runs with `css: true` per [vite.config.js](../frontend/vite.config.js)).
 
 4. **Pin one missing keyboard assertion on the seat map.**
@@ -168,7 +168,7 @@ Fifteen numbered, distinct, progressive exercises. Each has a goal, the real sou
 13. **Write a deterministic regression test for the post-lock replay recheck.**
     **Goal:** an owner-added test that would catch the removal of the second request-key lookup in `create_hold` — the recheck after `_locked_seats()` — without modifying any production source.
     **Source:** the post-lock replay recheck in [services.py](../backend/bookings/services.py), and the lock-blocking pattern already used by `test_expired_pointer_reclaimed_without_old_booking_lock` in [bookings/tests.py](../backend/bookings/tests.py).
-    **Hint:** hold the seat lock in the main thread inside `transaction.atomic()`, create a `Booking` row directly via the ORM with the same `client_request_id` and those seats while the lock is held, start a worker that calls `create_hold` with that same key (it will block on the lock), then commit and release — the worker must return the committed booking as a replay instead of raising.
+    **Hint:** the test is deterministic only if the worker's *first* replay lookup finds nothing — so start the worker before the booking exists. In the main thread, open an outer `transaction.atomic()`, lock the seats, launch the worker, and create the same-key booking by calling `create_hold` itself from inside that outer block, so the `Booking`, its `BookingSeat` rows, and the seat pointers are created consistently and stay uncommitted; before exiting the outer block, reuse the existing helper that observes blocked PostgreSQL queries (see `wait_for_pg_lock` in the same test class) to confirm the worker is genuinely waiting on the seat lock. Then exit the outer transaction: the commit releases the lock, and the worker must return the committed booking as a replay instead of raising.
     **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests` (your test lives in that class).
     **Expected:** your test passes deterministically against the unmodified practice code — it is a regression guard, not a source change, so there is nothing to restore afterwards.
 
@@ -178,7 +178,7 @@ Fifteen numbered, distinct, progressive exercises. Each has a goal, the real sou
     **Goal:** develop against fixtures without the backend, and pin one more fixture behaviour with an owner-added test.
     **Source:** `API_MODE` in [config.js](../frontend/src/config.js) (opt-in via `VITE_API_MODE`), the fixture API in [fixtures.js](../frontend/src/api/fixtures.js), and its tests in [fixtures.test.js](../frontend/src/api/fixtures.test.js).
     **Hint:** Compose does **not** forward `VITE_API_MODE` from the host into the frontend container, so run Vite on the host instead: `npm.cmd --prefix frontend ci` once if `frontend\node_modules` is missing, then set `$env:VITE_API_MODE = "fixtures"` and run `npm.cmd --prefix frontend run dev -- --port 5189`, browsing http://127.0.0.1:5189/ — the practice backend can stay stopped. Pick a fixture behaviour not yet covered (browse [fixtures.test.js](../frontend/src/api/fixtures.test.js) first) and add a test for it on the practice container.
-    **Verify:** your owner-added fixture test via `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`, then walk the browser journey on the host dev server: theatre → show → seats → hold → confirm → cancel → lookup.
+    **Verify:** your owner-added fixture test on the host — after `npm.cmd --prefix frontend ci`, run `npm.cmd --prefix frontend test` in a second PowerShell window (or after stopping the dev server with Ctrl+C), independently of the containers, which can be stopped too — then walk the browser journey on the host dev server: theatre → show → seats → hold → confirm → cancel → lookup.
     **Expected:** the full journey works against fixture data with no backend running; your new fixture test passes; the existing fixture tests ("builds the demo seed with two theatres, inventory, and a lookup history", "surfaces transient failures and succeeds on retry") keep passing. The checked-in E2E script is never run here — it belongs to a dedicated isolated QA stack ([tests/e2e/README.md](../tests/e2e/README.md)).
 
 15. **Pin the transient-hold retry UI, then fight over a seat in two browsers.**
