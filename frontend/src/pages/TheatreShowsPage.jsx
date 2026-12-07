@@ -1,15 +1,42 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { useApi } from '../app/ApiContext.jsx'
 import { useDocumentTitle } from '../app/useDocumentTitle.js'
 import { useResource } from '../app/useResource.js'
 import { ApiError } from '../api/client.js'
+import { pickBackdrop } from '../art/backdrops.js'
 import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx'
-import { TheatrePhoto } from '../components/TheatrePhoto.jsx'
 import { CinemaIcon } from '../components/CinemaIcon.jsx'
-import { formatDate, formatTime } from '../lib/time.js'
-import styles from './pages.module.css'
+import { describeLayout, fetchTheatreLayout } from '../lib/theatreLayout.js'
+import { formatDate, formatTime, parseInstant } from '../lib/time.js'
+import styles from './theatreShows.module.css'
+
+/** Group a theatre's real shows into one card per film, earliest showtime first. */
+function groupByFilm(shows) {
+  const groups = new Map()
+  for (const show of shows) {
+    const title = show.movie_title
+    if (!groups.has(title)) groups.set(title, [])
+    groups.get(title).push(show)
+  }
+  return [...groups.entries()].map(([title, filmShows]) => {
+    const sorted = [...filmShows].sort((a, b) => {
+      const left = parseInstant(a.starts_at)
+      const right = parseInstant(b.starts_at)
+      if (Number.isNaN(left) || Number.isNaN(right)) return 0
+      return left - right
+    })
+    const distinctDates = new Set(sorted.map((show) => formatDate(show.starts_at)))
+    return {
+      title,
+      shows: sorted,
+      // Keep every pill honest: add the date only when the film spans several.
+      withDate: distinctDates.size > 1,
+      hasClosed: sorted.some((show) => !show.is_bookable),
+    }
+  })
+}
 
 export default function TheatreShowsPage() {
   const { slug } = useParams()
@@ -30,45 +57,51 @@ export default function TheatreShowsPage() {
     return { theatre, shows }
   }, [api, slug])
 
-  const groupedByDate = useMemo(() => {
-    if (!data?.shows) return []
-    const groups = new Map()
-    for (const show of data.shows) {
-      const dateKey = formatDate(show.starts_at) || 'Upcoming'
-      if (!groups.has(dateKey)) groups.set(dateKey, [])
-      groups.get(dateKey).push(show)
-    }
-    return [...groups.entries()]
-  }, [data?.shows])
-
+  const films = useMemo(() => groupByFilm(data?.shows ?? []), [data?.shows])
   const openCount = useMemo(
     () => (data?.shows ?? []).filter((show) => show.is_bookable).length,
     [data?.shows],
   )
 
+  // Real layout meta (rows x columns) for the slim header band, as on the home page.
+  const [layout, setLayout] = useState(null)
+  useEffect(() => {
+    if (!data?.theatre) return undefined
+    let cancelled = false
+    fetchTheatreLayout(api, data.theatre.id)
+      .then((result) => {
+        if (!cancelled) setLayout(result)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [api, data?.theatre])
+
   return (
     <div className="cs-page">
-      <div className={styles.venueHeader}>
-        <div className={styles.venueIntro}>
-          <Link to="/" className={styles.backLink}>
-            ← All theatres
-          </Link>
-          <h1>{data?.theatre.name ?? 'Shows'}</h1>
-          <p className="cs-lede">Choose a showtime to inspect the seating layout and hold seats.</p>
-          {data && data.shows.length > 0 ? (
-            <div className="cs-cluster">
-              <span className={styles.countChip}>
-                <CinemaIcon name="calendar" size={14} />
-                {data.shows.length} {data.shows.length === 1 ? 'showtime' : 'showtimes'}
-              </span>
-              <span className={styles.countChip}>
-                <CinemaIcon name="ticket" size={14} />
-                {openCount} open for booking
-              </span>
-            </div>
-          ) : null}
-        </div>
-        {data && <TheatrePhoto slug={data.theatre.slug} className={styles.venueHeaderPhoto} />}
+      <div className={styles.pageBand}>
+        <Link to="/" className={styles.backLink}>
+          ← All theatres
+        </Link>
+        <h1>{data?.theatre.name ?? 'Shows'}</h1>
+        <p className={styles.bandLede}>
+          {layout
+            ? `${describeLayout(layout)} · pick a showtime to see the seating and hold seats for five minutes.`
+            : 'Pick a showtime to see the seating and hold seats for five minutes.'}
+        </p>
+        {data && data.shows.length > 0 ? (
+          <div className="cs-cluster">
+            <span className={styles.countChip}>
+              <CinemaIcon name="ticket" size={14} />
+              {openCount} open for booking
+            </span>
+            <span className={styles.countChip}>
+              <CinemaIcon name="calendar" size={14} />
+              {data.shows.length} {data.shows.length === 1 ? 'showtime' : 'showtimes'}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {status === 'loading' && !data ? (
@@ -91,62 +124,54 @@ export default function TheatreShowsPage() {
             <span className="cs-muted cs-text-sm">Times shown in IST</span>
           </div>
 
-          <div className={styles.dateGroups}>
-            {groupedByDate.map(([dateLabel, dateShows]) => (
-              <section key={dateLabel} className={styles.dateGroup} aria-label={dateLabel}>
-                <div className={styles.dateGroupHead}>
-                  <span className={styles.dateBadge}>
-                    <CinemaIcon name="calendar" size={14} />
-                    {dateLabel}
-                  </span>
-                  <span className="cs-muted cs-text-sm">
-                    {dateShows.length} {dateShows.length === 1 ? 'show' : 'shows'}
-                  </span>
+          <ul className={styles.filmList}>
+            {films.map((film) => (
+              <li key={film.title} className={styles.filmCard}>
+                <div
+                  className={styles.filmBand}
+                  style={{ backgroundImage: `url(${pickBackdrop(film.title)})` }}
+                >
+                  <h3 className={styles.filmTitle}>{film.title}</h3>
                 </div>
-
-                <ul className={styles.showList}>
-                  {dateShows.map((show) => (
-                    <li key={show.id} className={`cs-card cs-card--flat ${styles.showCard}`}>
-                      <div className={styles.showMain}>
-                        <div className="cs-cluster">
-                          <h3 className={styles.showTitle}>{show.movie_title}</h3>
-                          <span
-                            className={`cs-badge ${
-                              show.is_bookable ? 'cs-badge--bookable' : 'cs-badge--closed'
-                            }`}
-                          >
-                            {show.is_bookable ? 'Booking open' : 'Booking closed'}
-                          </span>
-                        </div>
-                        <div className={styles.showMeta}>
-                          <span>{formatDate(show.starts_at)}</span>
-                          {!show.is_bookable && <span>{formatTime(show.starts_at)} IST</span>}
-                        </div>
-                      </div>
-                      <div className={styles.showActions}>
-                        {show.is_bookable ? (
-                          <Link
-                            to={`/shows/${show.id}`}
-                            state={{ theatreSlug: data.theatre.slug }}
-                            className={styles.timePill}
-                            aria-label={`Choose seats for ${show.movie_title}`}
-                          >
-                            <CinemaIcon name="clock" size={15} />
-                            <span>{formatTime(show.starts_at)} IST</span>
-                            <CinemaIcon name="arrow" size={14} />
-                          </Link>
-                        ) : (
-                          <span className="cs-muted cs-text-sm">
-                            Holds close 5 minutes before showtime
-                          </span>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+                <div className={styles.filmBody}>
+                  <ul className={styles.showPills}>
+                    {film.shows.map((show) => {
+                      const time = film.withDate
+                        ? `${formatDate(show.starts_at)} · ${formatTime(show.starts_at)} IST`
+                        : `${formatTime(show.starts_at)} IST`
+                      return (
+                        <li key={show.id}>
+                          {show.is_bookable ? (
+                            <Link
+                              to={`/shows/${show.id}`}
+                              state={{ theatreSlug: data.theatre.slug }}
+                              className={styles.showPill}
+                              aria-label={`Choose seats for ${show.movie_title}`}
+                            >
+                              <CinemaIcon name="clock" size={14} />
+                              <span>{time}</span>
+                            </Link>
+                          ) : (
+                            <span
+                              className={`${styles.showPill} ${styles.showPillClosed}`}
+                              title="Holds close 5 minutes before showtime"
+                            >
+                              <CinemaIcon name="clock" size={14} />
+                              <span>{time}</span>
+                              <span className={styles.closedTag}>Closed</span>
+                            </span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {film.hasClosed ? (
+                    <p className={styles.closedNote}>Holds close 5 minutes before showtime.</p>
+                  ) : null}
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
     </div>

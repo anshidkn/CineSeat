@@ -1,0 +1,182 @@
+/* v2 showtimes page — film cards with cinematic backdrop bands.
+   Own module for this page only; pages.module.css belongs to the other worker. */
+
+.pageBand {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.crumbs {
+  color: var(--cs-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.bandLede {
+  max-width: 62ch;
+  color: var(--cs-ink-soft);
+  font-size: 0.88rem;
+}
+
+.backLink {
+  width: fit-content;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.countChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.25rem 0.68rem;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-pill);
+  background: var(--cs-surface);
+  color: var(--cs-ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.countChip svg {
+  color: var(--cs-accent-strong);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+/* ---------- film cards: one content backdrop band per film ---------- */
+
+.filmList {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filmCard {
+  min-width: 0;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius-xl);
+  background: var(--cs-surface);
+  box-shadow: var(--cs-shadow-xs);
+  overflow: hidden;
+}
+
+/* The band is CONTENT: it carries the film identity, 72-96px tall. */
+.filmBand {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 72px;
+  height: clamp(72px, 7.5vw, 96px);
+  padding: 0.6rem 0.9rem 0.55rem;
+  background-size: cover;
+  background-position: center;
+}
+
+/* Legibility scrim tuned per motif, darkest under the title corner. */
+.filmBand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 13, 20, 0.18) 0%,
+    rgba(17, 13, 20, 0.05) 40%,
+    rgba(17, 13, 20, 0.66) 100%
+  );
+  pointer-events: none;
+}
+
+.filmTitle {
+  position: relative;
+  max-width: 34ch;
+  color: #ffffff;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(12, 8, 6, 0.6);
+  overflow-wrap: anywhere;
+}
+
+.filmBody {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem 0.9rem 0.85rem;
+}
+
+.showPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Bookable showtime: hairline navy pill, hover coral (reference 5b). */
+.showPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.9rem;
+  padding: 0.28rem 0.8rem;
+  border: 1px solid var(--cs-border-strong);
+  border-radius: var(--cs-radius-pill);
+  background: var(--cs-surface);
+  color: var(--cs-navy);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--cs-motion) ease,
+    border-color var(--cs-motion) ease,
+    color var(--cs-motion) ease;
+}
+
+.showPill svg {
+  color: var(--cs-accent-strong);
+}
+
+a.showPill:hover {
+  border-color: var(--cs-accent);
+  background: var(--cs-select-fill);
+  color: var(--cs-accent-strong);
+}
+
+/* Closed showtime: greyed, carries the real reason on the pill itself. */
+.showPillClosed {
+  border-color: var(--cs-border);
+  background: var(--cs-surface-alt);
+  color: var(--cs-muted);
+  cursor: default;
+}
+
+.showPillClosed svg {
+  color: var(--cs-muted);
+}
+
+.closedTag {
+  padding-left: 0.1rem;
+  border-left: 1px solid var(--cs-border-strong);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The real reason holds stop 5 minutes before showtime. */
+.closedNote {
+  color: var(--cs-muted);
+  font-size: 0.78rem;
+}

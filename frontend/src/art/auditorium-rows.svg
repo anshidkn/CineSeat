@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs>
+    <linearGradient id="au-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101722"/>
+      <stop offset="1" stop-color="#1f2c3e"/>
+    </linearGradient>
+    <linearGradient id="au-screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2e7cf" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#f2e7cf" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="220" fill="url(#au-bg)"/>
+  <polygon points="520,0 680,0 700,26 500,26" fill="url(#au-screen)"/>
+  <g>
+    <g fill="#31465e">
+      <rect x="430" y="58" width="340" height="20" rx="10"/>
+    </g>
+    <g fill="#3c5470">
+      <rect x="370" y="94" width="460" height="22" rx="11"/>
+    </g>
+    <g fill="#48617f">
+      <rect x="300" y="132" width="600" height="24" rx="12"/>
+    </g>
+    <g fill="#556f90">
+      <rect x="220" y="172" width="760" height="26" rx="13"/>
+    </g>
+    <g fill="#8ba0ba" opacity="0.5">
+      <rect x="382" y="98" width="14" height="14" rx="6"/>
+      <rect x="442" y="98" width="14" height="14" rx="6"/>
+      <rect x="502" y="98" width="14" height="14" rx="6"/>
+      <rect x="562" y="98" width="14" height="14" rx="6"/>
+      <rect x="622" y="98" width="14" height="14" rx="6"/>
+      <rect x="682" y="98" width="14" height="14" rx="6"/>
+      <rect x="742" y="98" width="14" height="14" rx="6"/>
+      <rect x="802" y="98" width="14" height="14" rx="6"/>
+    </g>
+    <g fill="#a7bdd6" opacity="0.45">
+      <rect x="316" y="137" width="16" height="16" rx="7"/><rect x="380" y="137" width="16" height="16" rx="7"/>
+      <rect x="444" y="137" width="16" height="16" rx="7"/><rect x="508" y="137" width="16" height="16" rx="7"/>
+      <rect x="572" y="137" width="16" height="16" rx="7"/><rect x="636" y="137" width="16" height="16" rx="7"/>
+      <rect x="700" y="137" width="16" height="16" rx="7"/><rect x="764" y="137" width="16" height="16" rx="7"/>
+      <rect x="828" y="137" width="16" height="16" rx="7"/><rect x="892" y="137" width="16" height="16" rx="7"/>
+    </g>
+  </g>
+</svg>
