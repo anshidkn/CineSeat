@@ -14,7 +14,8 @@ from bookings.services import (
     BookingError, cancel_booking, confirm_booking, create_hold, database_now,
     effective_status, normalize_phone,
 )
-from theatres.models import Show, Theatre
+from theatres.artwork import InvalidArtwork, read_uploads, replace_artwork
+from theatres.models import Movie, Show, Theatre
 
 
 def error(code, message, status, seat_ids=None):
@@ -62,7 +63,7 @@ def uuid_value(value, field):
 
 
 def show_or_404(pk):
-    show = Show.objects.select_related("theatre").filter(pk=pk).first()
+    show = Show.objects.select_related("theatre", "movie").filter(pk=pk).first()
     if show is None:
         raise BookingError("show_not_found", "Show not found.", 404)
     return show
@@ -73,16 +74,26 @@ def booking_or_404(reference):
         key = uuid.UUID(str(reference))
     except ValueError:
         raise BookingError("booking_not_found", "Booking not found.", 404)
-    booking = Booking.objects.select_related("show__theatre").filter(reference=key).first()
+    booking = Booking.objects.select_related("show__theatre", "show__movie").filter(reference=key).first()
     if booking is None:
         raise BookingError("booking_not_found", "Booking not found.", 404)
     return booking
+
+
+def artwork_url(file):
+    return file.url if file else None
+
+
+def theatre_json(theatre):
+    return {"id": theatre.pk, "slug": theatre.slug, "name": theatre.name, "image_url": artwork_url(theatre.image)}
 
 
 def show_json(show, now):
     return {
         "id": show.pk, "theatre_id": show.theatre_id,
         "theatre_name": show.theatre.name, "movie_title": show.movie_title,
+        "movie_id": show.movie_id, "poster_url": artwork_url(show.movie.poster),
+        "banner_url": artwork_url(show.movie.banner), "theatre_image_url": artwork_url(show.theatre.image),
         "starts_at": show.starts_at.isoformat(),
         "is_bookable": show.starts_at - now >= timedelta(minutes=5),
     }
@@ -104,7 +115,7 @@ def booking_json(booking, now=None):
 @endpoint
 def theatres(request):
     require_method(request, "GET")
-    return Response({"theatres": list(Theatre.objects.order_by("pk").values("id", "slug", "name"))})
+    return Response({"theatres": [theatre_json(theatre) for theatre in Theatre.objects.order_by("pk")]})
 
 
 @endpoint
@@ -113,7 +124,7 @@ def theatre_shows(request, theatre_id):
     if not Theatre.objects.filter(pk=theatre_id).exists():
         raise BookingError("theatre_not_found", "Theatre not found.", 404)
     now = database_now()
-    shows = Show.objects.filter(theatre_id=theatre_id).select_related("theatre").order_by("starts_at", "pk")
+    shows = Show.objects.filter(theatre_id=theatre_id).select_related("theatre", "movie").order_by("starts_at", "pk")
     return Response({"shows": [show_json(show, now) for show in shows]})
 
 
@@ -172,7 +183,7 @@ def lookup(request):
     require_method(request, "POST")
     phone = normalize_phone(payload(request).get("phone"))
     now = database_now()
-    bookings = Booking.objects.filter(phone=phone, status__in=[Booking.CONFIRMED, Booking.CANCELLED]).select_related("show__theatre").order_by("-created_at", "-pk")
+    bookings = Booking.objects.filter(phone=phone, status__in=[Booking.CONFIRMED, Booking.CANCELLED]).select_related("show__theatre", "show__movie").order_by("-created_at", "-pk")
     return Response({"bookings": [booking_json(booking, now) for booking in bookings]})
 
 
@@ -189,7 +200,7 @@ def cancel(request, reference):
 def operator_shows(request):
     if request.method == "GET":
         now = database_now()
-        shows = Show.objects.filter(starts_at__gt=now).select_related("theatre").order_by("starts_at", "pk")
+        shows = Show.objects.filter(starts_at__gt=now).select_related("theatre", "movie").order_by("starts_at", "pk")
         return Response({"shows": [show_json(show, now) for show in shows]})
     require_method(request, "POST")
     body = payload(request)
@@ -215,3 +226,33 @@ def operator_shows(request):
     except IntegrityError:
         raise BookingError("show_conflict", "A show already starts at this theatre and time.")
     return Response(show_json(show, database_now()), status=201)
+
+
+def patch_artwork(request, model, pk, fields):
+    require_method(request, "PATCH")
+    if not model.objects.filter(pk=pk).exists():
+        raise model.DoesNotExist
+    try:
+        return replace_artwork(model, pk, read_uploads(request, fields))
+    except InvalidArtwork as exc:
+        raise BookingError("invalid_artwork", str(exc), 400) from exc
+    except OSError as exc:
+        raise BookingError("storage_unavailable", "Artwork storage is temporarily unavailable.", 503) from exc
+
+
+@endpoint
+def movie_artwork(request, movie_id):
+    try:
+        movie = patch_artwork(request, Movie, movie_id, ("poster", "banner"))
+    except Movie.DoesNotExist:
+        return error("movie_not_found", "Movie not found.", 404)
+    return Response({"id": movie.pk, "poster_url": artwork_url(movie.poster), "banner_url": artwork_url(movie.banner)})
+
+
+@endpoint
+def theatre_artwork(request, theatre_id):
+    try:
+        theatre = patch_artwork(request, Theatre, theatre_id, ("image",))
+    except Theatre.DoesNotExist:
+        return error("theatre_not_found", "Theatre not found.", 404)
+    return Response(theatre_json(theatre))
