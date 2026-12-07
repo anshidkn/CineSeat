@@ -123,3 +123,21 @@ Note the rule's exact shape: **1–8, distinct, non-adjacent allowed** (`docs/co
 ## 10. Where the policy numbers live
 
 All demo policy constants are collected in `frontend/src/config.js` (hold length line 8, lead time line 12, seat cap line 16, display zone lines 4–5) with backend counterparts in `backend/bookings/services.py` line 9 (`HOLD_DURATION = timedelta(minutes=5)`) and the hold cutoff at services.py line 76. The comment at `frontend/src/config.js` lines 1–2 states the intent: one-line, reversible policy edits. They are duplicated across the stack by design (each side must enforce independently), which is the accepted cost of not sharing code between two independently deployable apps.
+
+## 11. AI use and dated evidence
+
+This project was built with AI assistance, disclosed plainly:
+
+- **Codex** helped lead the work, implement and refine the UI, and coordinated review and integration.
+- **OpenCode Go GLM-5.3 (Default)** authored this documentation set (the code walkthrough, this decision record, and the interview practice guide).
+- **AGY Gemini 4 Hydrogen (High)** patched the frontend.
+- **OpenCode Go GLM-5.3-Flash** independently checked the release.
+- The **owner** supplied the requirements, references, and approvals. The original brief specifies root `README.md` setup and URLs but does not name this record or its location; placing it at the repository root meets the currently requested layout, not a claimed original requirement.
+
+Corrections made along the way, with evidence in the local commit history:
+
+- **`fce663d`** (Dec 7, 2026) — the first documentation draft taught that a hold placed with *exactly* five minutes of lead before showtime was rejected. The actual comparison, `show.starts_at - now < HOLD_DURATION` at `backend/bookings/services.py` line 76, is a strict less-than: exactly five minutes of lead **is allowed**.
+- **`d0ab19c`** — the corrected explanation, plus a deterministic controlled-time exercise replacing the earlier wall-clock timing advice. The lead's review and QA checked the revised docs.
+- **`3b16bf2`** and **`f357eee`** — the frontend `getShow` fix and its tests. The early failure mode was a raw `TypeError` (`shows.find` called on a substitute for a failed theatre list), not a returned `show_not_found`. The released walk uses `Promise.allSettled`, returns a match from any successful list, and when no match is found but part of the catalogue could not be loaded, it preserves the underlying error and prefers retryable failures; only a fully loaded catalogue with no match produces `show_not_found`.
+- **`1da0f02`** — a documentation bullet originally written from the pre-fix tree, corrected against the released code after verification of the fix commits.
+- **`b92abe9`** — the interview practice guide and the move of this record to the repository root, reviewed again before integration.

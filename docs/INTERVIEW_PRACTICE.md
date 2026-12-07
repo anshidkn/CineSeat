@@ -1,38 +1,28 @@
 # CineSeat Interview Practice
 
-A hands-on practice guide for the CineSeat codebase, with an honest record of how the project was built, fifteen progressive exercises, a safe way to run a practice stack, and a final submission checklist. Companion reading: [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) (the code tour) and the [decision record](../DECISIONS.md).
+A hands-on practice guide for the CineSeat codebase, with an honest record of how the project was built, fifteen progressive exercises that each involve writing code or tests, a safe way to run a practice stack, and a final submission checklist. Companion reading: [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) (the code tour) and the [decision record](../DECISIONS.md).
 
 ## Honest AI-use record
 
-This project was built with AI assistance, and the record is stated plainly:
+This project was built with AI assistance, and the canonical disclosure — who did what, and the dated commit evidence for the corrections made along the way — lives in section 11 of the [decision record](../DECISIONS.md). In short: Codex helped lead the work, implement and refine the UI, and coordinated review and integration; OpenCode Go GLM-5.3 (Default) authored this documentation; AGY Gemini 4 Hydrogen (High) patched the frontend; OpenCode Go GLM-5.3-Flash independently checked the release; the owner supplied the requirements, references, and approvals.
 
-- **Codex** helped lead the work, implement and refine the UI, and coordinated review and integration.
-- **OpenCode Go GLM-5.3 (Default)** authored the documentation: [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md), the [decision record](../DECISIONS.md), and this practice guide.
-- **AGY Gemini 4 Hydrogen (High)** patched the frontend.
-- **OpenCode Go GLM-5.3-Flash** independently checked the release.
-- The **owner** supplied the requirements, references, and approvals throughout.
+Two corrections from that record are worth knowing before you practise, because they are good interview material:
 
-No claim in this guide is invented; every file, test, and line reference was checked against the repository.
-
-## Genuine mistakes, caught and corrected
-
-Two real corrections happened during the work, recorded here because they are good interview material.
-
-**The five-minute cutoff was first documented backwards.** An early documentation draft taught that a hold placed with *exactly* five minutes of lead before showtime was rejected. Reading the actual comparison — `show.starts_at - now < HOLD_DURATION` at [services.py](../backend/bookings/services.py) line 76, a strict less-than — shows the opposite: exactly five minutes of lead **is allowed**; only less than five minutes is refused. The corrected explanation and a deterministic, controlled-time exercise landed in a follow-up commit, and QA checked the revised docs.
-
-**`getShow` once masked catalogue failures.** An early version of the client's `getShow` walked the per-theatre show lists in a way that could falsely report `show_not_found` when another theatre's list failed (for example with a 503 or a network `TypeError`). The released version uses `Promise.allSettled`, returns a match from any successful list, and when no match is found but part of the catalogue could not be loaded, it preserves the underlying error and prefers retryable failures. Only a fully loaded catalogue with no match produces `show_not_found`. The behaviour is pinned by tests in [client.test.js](../frontend/src/api/client.test.js) ("returns a matching show even when another theatre list fails with 503 or 404", "propagates theatre catalogue failure without masking the ApiError"). A documentation bullet written from the pre-fix tree was corrected against the released code.
+- **The five-minute cutoff was first documented backwards.** An early documentation draft taught that a hold placed with *exactly* five minutes of lead before showtime was rejected. The actual comparison — `show.starts_at - now < HOLD_DURATION` at [services.py](../backend/bookings/services.py) line 76, a strict less-than — allows exactly five minutes; only less is refused. The corrected explanation and a deterministic, controlled-time exercise landed in a follow-up commit, and QA checked the revised docs.
+- **`getShow` once crashed on a failed theatre list.** The early failure mode was a raw `TypeError` — `shows.find` called on a substitute for a list that failed to load — not a returned `show_not_found`. The released walk uses `Promise.allSettled`, returns a match from any successful list, and when no match is found but part of the catalogue could not be loaded, it preserves the underlying error and prefers retryable failures; only a fully loaded catalogue with no match produces `show_not_found`. The behaviour is pinned by tests in [client.test.js](../frontend/src/api/client.test.js) ("returns a matching show even when another theatre list fails with 503 or 404", "propagates theatre catalogue failure without masking the ApiError").
 
 ## Setting up a practice environment (safe PowerShell)
 
 Practice must never touch your main checkout or its data. These commands create a **sibling worktree** from your local Desktop main, put the practice stack on separate ports under a separate Compose project name, and stop it without removing data. Each `git` command is checked before the next step runs, so a failure never leaves you in a half-changed state.
 
 ```powershell
-# 1. From your local Desktop main checkout, confirm it is clean before anything else.
+# 1. Check the Desktop checkout state before anything else.
 git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1 --branch
-if ($LASTEXITCODE -ne 0) { throw "git failed before any change; nothing was modified." }
+# If this reports changes, stop and reconcile them first; practice is built on a known state,
+# and the commands below do not proceed on the assumption that the tree is clean.
 
-# 2. Create the practice worktree on its own branch, as a sibling of the main checkout.
-git -C C:\Users\hp\Desktop\CineSeat worktree add C:\Users\hp\Desktop\CineSeat-Practice -b interview-practice
+# 2. Create the practice worktree on its own branch, from the explicit starting ref (main).
+git -C C:\Users\hp\Desktop\CineSeat worktree add C:\Users\hp\Desktop\CineSeat-Practice -b interview-practice main
 if ($LASTEXITCODE -ne 0) { throw "Worktree creation failed; staying where you are." }
 
 # 3. Only now switch directories.
@@ -43,8 +33,9 @@ $env:BACKEND_PORT = "8018"
 $env:FRONTEND_PORT = "5188"
 
 # 5. Start the stack from THIS worktree's compose file, under its own project name.
-docker compose -f .\docker-compose.yml -p cineseat-practice up --build -d
-if ($LASTEXITCODE -ne 0) { throw "compose up failed; check Docker Engine is running." }
+#    --wait blocks until the healthchecks pass, so the health GETs below are reliable immediately.
+docker compose -f .\docker-compose.yml -p cineseat-practice up --build -d --wait
+if ($LASTEXITCODE -ne 0) { throw "compose up failed; check that Docker Engine is running." }
 
 # 6. Verify readiness on the practice ports.
 Invoke-RestMethod http://127.0.0.1:8018/api/health/     # direct to the backend
@@ -60,140 +51,153 @@ docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm te
 
 # 9. Stop the practice stack WITHOUT removing its data.
 docker compose -f .\docker-compose.yml -p cineseat-practice stop
+
+# 10. To start again for the next exercise session (rebuild only needed after source edits):
+docker compose -f .\docker-compose.yml -p cineseat-practice up -d --wait
 ```
 
-Because the project name is `cineseat-practice`, Compose creates `cineseat-practice_postgres-data` — a different volume from your main checkout's, so practice bookings never mix with the owner's data, and `stop` (never `down -v`) keeps the practice volume for next time. When you are finished with the worktree entirely, `docker compose -f .\docker-compose.yml -p cineseat-practice down` removes the containers (without `-v`, the volume survives) and `git worktree remove C:\Users\hp\Desktop\CineSeat-Practice` from the Desktop checkout removes the worktree — your call, done only when you no longer need it.
+Because the project name is `cineseat-practice`, Compose creates `cineseat-practice_postgres-data` — a different volume from your main checkout's, so practice bookings never mix with the owner's data, and `stop` (never `down -v`) keeps the practice volume between sessions.
 
-**Do not run the checked-in end-to-end script against the practice stack or the Desktop checkout.** It belongs to the assembled main stack; see [tests/e2e/README.md](../tests/e2e/README.md) for what it covers and how it is meant to be used.
+**Rebuilding after a source edit.** The Dockerfiles COPY the source into the images, and Compose does not bind-mount your working tree — so the containers do not see host edits until the changed service is rebuilt. After any exercise that changes source, run:
 
-All exercises below assume this practice environment (or a Django/Vitest run against practice data) and **use only practice data** — never the owner's database.
+```powershell
+docker compose -f .\docker-compose.yml -p cineseat-practice up --build -d --wait backend   # after backend edits
+docker compose -f .\docker-compose.yml -p cineseat-practice up --build -d --wait frontend   # after frontend edits
+```
+
+before running container tests — `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test` or `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test` — or checking the browser. Never run a bare `npm test` from the repo root in the practice exercises — always through the container exec above.
+
+**The checked-in end-to-end script belongs only to a dedicated, isolated QA stack.** Do not run it against this practice stack or the Desktop checkout; see [tests/e2e/README.md](../tests/e2e/README.md) for what it covers and how it is meant to be used.
+
+All exercises below assume this practice environment and **use only practice data** — never the owner's database. Every exercise involves writing code or tests: **existing tests** are named tests already in the repository and must keep passing unless an exercise explicitly says otherwise; **owner-added tests** are tests you will write.
 
 ## Fifteen practical exercises
 
-Fifteen numbered, distinct, progressive exercises. Each has a goal, the real source you work against (relative links from this file), a hint, verification commands, and the observation you should expect. No solutions are provided, and none of these are needed for the release: they are practice for you. **Existing tests** are named tests already in the repository — they must keep passing unless an exercise explicitly says otherwise; **owner-added tests** are tests you will write. Several exercises require you to change code *in the practice worktree only* and restore it afterwards.
+Fifteen numbered, distinct, progressive exercises. Each has a goal, the real source you work against (relative links from this file), a hint, verification commands, and the observation you should expect. No solutions are provided, and none of these are needed for the release: they are practice for you.
 
 ### React, CSS, and accessibility
 
-1. **Give the lookup page a document title.**
-   **Goal:** every page should announce itself in the browser tab; the lookup page does not yet.
-   **Source:** the `useDocumentTitle` hook in [useDocumentTitle.js](../frontend/src/app/useDocumentTitle.js), and the page that needs it, [LookupPage.jsx](../frontend/src/pages/LookupPage.jsx).
-   **Hint:** other pages already call the hook — find one and copy the pattern; a title like "Find your booking" fits the page's purpose.
-   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`, then open http://127.0.0.1:5188/lookup in a browser.
-   **Expected:** the tab shows your title; all existing tests (for example "validates the phone, lists confirmed and cancelled history newest first, and hides contact details" in [lookup.test.jsx](../frontend/src/pages/lookup.test.jsx)) still pass; your own owner-added assertion covers the new behaviour.
+1. **Make the lookup page's title status-dependent.**
+   **Goal:** the lookup page already sets a static title, `useDocumentTitle('Find a booking')` at line 13 of [LookupPage.jsx](../frontend/src/pages/LookupPage.jsx) — make the title track the page's state instead: one title while idle, another while searching, and a results-dependent one when the lookup completes (including the empty result).
+   **Source:** the `status` and `results` state already in `LookupPage.jsx`, and the `useDocumentTitle` hook in [useDocumentTitle.js](../frontend/src/app/useDocumentTitle.js).
+   **Hint:** the hook re-runs on render, so passing it a value derived from `status`/`results` is enough; decide the three titles before coding.
+   **Verify:** rebuild the frontend (`docker compose -f .\docker-compose.yml -p cineseat-practice up --build -d --wait frontend`), then `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`, then try a lookup in the browser at http://127.0.0.1:5188/lookup.
+   **Expected:** the tab title changes with each state; the existing tests "validates the phone, lists confirmed and cancelled history newest first, and hides contact details" and "shows an empty result and offers a retry after a transient failure" ([lookup.test.jsx](../frontend/src/pages/lookup.test.jsx)) keep passing; your owner-added test pins the title transition.
 
 2. **Write a sold-out state for the availability panel.**
    **Goal:** the availability line in the operator panel should say something better than "0 of 40 seats available" when a show sells out.
    **Source:** the availability copy computed inside `ShowSeats` in [ShowAvailability.jsx](../frontend/src/components/ShowAvailability.jsx).
    **Hint:** keep the `role="status"` element so screen readers still announce the change, and keep the count copy for the non-zero case.
-   **Verify:** browser observation on the practice stack, plus `npm test`.
-   **Expected:** a clear sold-out message appears only at zero available seats; existing tests (including the availability checks in [admin.test.jsx](../frontend/src/pages/admin.test.jsx), such as "links to operator sections at /admin/ and reads availability for the chosen show") stay green; add an owner-added test for the new copy.
+   **Verify:** rebuild the frontend, then `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`, then observe the operator panel in the browser.
+   **Expected:** a clear sold-out message appears only at zero available seats; existing tests (including "links to operator sections at /admin/ and reads availability for the chosen show" in [admin.test.jsx](../frontend/src/pages/admin.test.jsx)) stay green; an owner-added test covers the new copy.
 
 3. **Restyle the primary button using only design tokens.**
    **Goal:** change the site's primary action look without touching any component.
    **Source:** the tokens in [tokens.css](../frontend/src/styles/tokens.css), consumed by [global.css](../frontend/src/styles/global.css).
    **Hint:** the README's "Try a small change" section recommends exactly this file; edit a token value, not a component's inline style.
-   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm run build`, then refresh the browser.
-   **Expected:** the build succeeds, the button's appearance changes site-wide, and `npm test` still passes (Vitest is configured with `css: true` in [vite.config.js](../frontend/vite.config.js) so component snapshots aren't broken by token changes).
+   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm run build`, then rebuild the frontend and refresh the browser.
+   **Expected:** the build succeeds, the button's appearance changes site-wide, and `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test` still passes (Vitest runs with `css: true` per [vite.config.js](../frontend/vite.config.js)).
 
-4. **Audit the seat map's keyboard experience.**
-   **Goal:** understand and verify every keyboard interaction on the seat map before an interview demo.
-   **Source:** [SeatMap.jsx](../frontend/src/components/SeatMap.jsx), plus the live-region status in [SeatMapPage.jsx](../frontend/src/pages/SeatMapPage.jsx).
-   **Hint:** the existing tests already pin the behaviour — "moves focus with arrow keys and Home/End, with one seat in the tab order" and "reports selected seats with aria-pressed" in [SeatMap.test.jsx](../frontend/src/components/SeatMap.test.jsx) — so your audit should confirm what they claim and look for anything they miss, such as whether the seat-limit notice (raised near line 81 of SeatMapPage) is announced by the `aria-live` region further down the page.
-   **Verify:** keyboard-only walkthrough in the browser (Tab, arrows, Home/End, Enter/Space), then `npm test`.
-   **Expected:** every available seat is reachable, unavailable seats are skipped or inert, selection is announced, and the existing SeatMap tests pass without edits.
+4. **Pin one missing keyboard assertion on the seat map.**
+   **Goal:** the seat map's keyboard behaviour is tested but not exhaustively — find one untested guarantee and add an owner-added test for it.
+   **Source:** [SeatMap.jsx](../frontend/src/components/SeatMap.jsx) and its existing tests in [SeatMap.test.jsx](../frontend/src/components/SeatMap.test.jsx) ("toggles available seats and ignores unavailable ones", "moves focus with arrow keys and Home/End, with one seat in the tab order", "reports selected seats with aria-pressed").
+   **Hint:** walk the seat map in the browser first — Tab, arrows, Home/End, Enter/Space — and look for anything the existing three tests do not assert, for example whether the seat-limit notice raised in [SeatMapPage.jsx](../frontend/src/pages/SeatMapPage.jsx) (near line 81) reaches the `aria-live` status region further down the page.
+   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`, plus a keyboard-only pass in the browser.
+   **Expected:** your new assertion passes against the real component (if it does not, you have found a genuine accessibility gap — report it, do not force the test green); the three existing SeatMap tests pass unchanged.
 
-5. **Pin the expired-booking UI with a test.**
-   **Goal:** prove with an owner-added test that the booking page shows an expired hold as expired (no Confirm available) once the server's own timeline passes `expires_at`.
-   **Source:** `effectiveBookingStatus` in [booking.js](../frontend/src/lib/booking.js), the `useServerCountdown` hook in [useServerCountdown.js](../frontend/src/app/useServerCountdown.js), and [BookingPage.jsx](../frontend/src/pages/BookingPage.jsx).
-   **Hint:** the countdown is anchored to `server_time` and `performance.now()`, so a test can simply supply a `server_time` already past `expires_at` rather than waiting.
+5. **Test the held-to-expired transition, not just the expired state.**
+   **Goal:** an owner-added test for a booking that first renders as a **live hold** and then crosses `expires_at` while the page is open — do the controls flip to the expired state without a refetch?
+   **Source:** `effectiveBookingStatus` in [booking.js](../frontend/src/lib/booking.js), the countdown in [useServerCountdown.js](../frontend/src/app/useServerCountdown.js), and [BookingPage.jsx](../frontend/src/pages/BookingPage.jsx).
+   **Hint:** the countdown is anchored to `server_time` plus elapsed monotonic time, so a test can supply a `server_time` just *before* `expires_at` and let the tick (250 ms by default) cross the boundary; note that the existing tests already cover a booking that *starts* expired — "shows an expired hold with a link to choose seats again" in [customer-flow.test.jsx](../frontend/src/pages/customer-flow.test.jsx) — so yours must be a transition, not a restatement.
    **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`.
-   **Expected:** your new test fails before the behaviour is confirmed and passes once the page correctly renders the expired state; the existing tests "anchors to server time and announces the final minute and expiry" and "does not go negative and marks the element expired" ([Countdown.test.jsx](../frontend/src/components/Countdown.test.jsx)) and "shows an expired hold with a link to choose seats again" ([customer-flow.test.jsx](../frontend/src/pages/customer-flow.test.jsx)) keep passing untouched.
+   **Expected (honest):** either the page updates on its own and your assertion passes, or it does not and your test exposes a real gap — both outcomes are valid practice results; report which one you got and what you would do about it.
 
 ### Django and REST
 
-6. **Take the API error-code tour.**
-   **Goal:** know every failure shape the API can return, by heart.
-   **Source:** the `@endpoint` decorator and `error()` builder in [api.py](../backend/config/api.py), and the routing table in [urls.py](../backend/config/urls.py).
-   **Hint:** the contract in [contracts.md](contracts.md) lists the status-code policy (`400` invalid, `404` missing, `409` conflict, `410` expired, `503` transient); produce each one against the practice stack with `Invoke-RestMethod` — for example an empty `seat_ids` list for `invalid_seats`, a bogus show id for `show_not_found`, and a `GET` against the holds path for `method_not_allowed`.
-   **Verify:** each request from PowerShell against http://127.0.0.1:8018, plus the existing test `test_seat_map_states_and_transient_error` in [bookings/tests.py](../backend/bookings/tests.py) (run: `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingApiTests.test_seat_map_states_and_transient_error`) to see the `503` path exercised with a patched database error.
-   **Expected:** every error body is JSON with a `code` and `message`; `seat_ids` appears only on allocation conflicts; no code changes needed — this is observation.
+6. **Pin the API's remaining error shapes with tests, then tour them live.**
+   **Goal:** write owner-added tests for the error cases the suite does not currently pin — a wrong method against the holds endpoint (405 `method_not_allowed`) and the fact that `seat_ids` appears in an error body **only** on allocation conflicts.
+   **Source:** the `@endpoint` decorator and `error()` builder in [api.py](../backend/config/api.py), the routing in [urls.py](../backend/config/urls.py), and the error-code policy in [contracts.md](contracts.md).
+   **Hint:** add your cases to `BookingApiTests` in [bookings/tests.py](../backend/bookings/tests.py), next to `test_validation_missing_resources_and_conflicts`; a `self.client.get` against the holds path needs no body.
+   **Verify:** rebuild the backend, then `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings`, then take the live tour with `Invoke-RestMethod` against http://127.0.0.1:8018 (empty `seat_ids` for `invalid_seats`, a bogus show id for `show_not_found`, a `GET` on the holds path for `method_not_allowed`).
+   **Expected:** your new tests pass; every error body you tour is JSON with `code` and `message`, and `seat_ids` shows up only where your conflict test says it should.
 
 7. **Extend the health endpoint, updating the test that pins it.**
    **Goal:** add `"time_zone"` to the `/api/health/` success response — and learn what happens when an existing test asserts an exact response body.
    **Source:** `HealthView` in [views.py](../backend/config/views.py) and the timezone setting in [settings.py](../backend/config/settings.py).
    **Hint:** the existing tests in [config/tests.py](../backend/config/tests.py) assert exact bodies: `HealthDatabaseTests.test_ready_when_postgresql_responds` expects `{"status": "ok", "database": "ok"}` and **must be updated by you**; `HealthUnavailableTests.test_unavailable_when_database_cannot_be_reached` should keep passing unchanged.
-   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test config`, then `Invoke-RestMethod http://127.0.0.1:8018/api/health/`.
-   **Expected:** the updated existing test and the untouched unavailable test both pass; the curl output includes the new field. This is practice data only — the practice stack's database.
+   **Verify:** rebuild the backend, then `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test config`, then `Invoke-RestMethod http://127.0.0.1:8018/api/health/`.
+   **Expected:** the updated existing test and the untouched unavailable test both pass; the health output includes the new field against the practice database.
 
 8. **Add `created_at` to booking responses — against a pinned contract test.**
    **Goal:** expose when a booking was created in the booking JSON, discovering the contract test that locks the response shape.
    **Source:** `booking_json()` in [api.py](../backend/config/api.py).
    **Hint:** the existing test `test_hold_replay_expiry_confirm_lookup_and_cancel_history` in [bookings/tests.py](../backend/bookings/tests.py) asserts the exact key set of a booking response — find the `set(body)` comparison and update it for the new key.
-   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings`, then hold a practice seat with `Invoke-RestMethod` and inspect the response.
+   **Verify:** rebuild the backend, then `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings`, then hold a practice seat with `Invoke-RestMethod` and inspect the response.
    **Expected:** the updated existing test passes, every other booking test passes unchanged, and the new `created_at` field carries an ISO 8601 timestamp.
 
 9. **Write table-driven tests for phone normalization.**
    **Goal:** pin down exactly which phone inputs `normalize_phone` accepts, with owner-added tests.
    **Source:** `normalize_phone` in [services.py](../backend/bookings/services.py).
    **Hint:** call the function directly in a test with `subTest` over a table of inputs — plain ten-digit Indian numbers, ones with spaces, dots, or parentheses, a leading zero, a leading `91`, an explicit `+91`, and an international number; then decide which of your expectations were wrong.
-   **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings`.
+   **Verify:** rebuild the backend, then `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings`.
    **Expected:** your new tests document the real behaviour; existing tests that lean on normalization (`test_hold_replay_expiry_confirm_lookup_and_cancel_history` uses both `9876543210` and `+919876543210`) keep passing untouched.
 
 ### Booking lifecycle and concurrency
 
-10. **Watch each race test run alone.**
-    **Goal:** see the concurrency guarantees demonstrated one at a time, so you can speak about them concretely.
-    **Source:** `BookingConcurrencyTests` in [bookings/tests.py](../backend/bookings/tests.py).
-    **Hint:** run the existing tests individually and predict each outcome before it finishes: `test_overlapping_reversed_ids_all_or_nothing`, `test_identical_key_overlap_replays`, `test_disjoint_same_key_unique_arbitration`, `test_expired_pointer_reclaimed_without_old_booking_lock`, `test_partial_write_rollback`, and `test_simultaneous_confirm_and_cancel`.
-    **Verify (example for one; repeat for each):** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests.test_overlapping_reversed_ids_all_or_nothing`.
-    **Expected:** each existing test passes; note which takes longest and connect it to what it waits for (the two that sample expiry after waiting on a real lock are the instructive ones).
+10. **Predict each race, then extend the set with your own three-way race.**
+    **Goal:** first write down a predicted outcome for each existing race test, run them one by one and compare; then add an owner-added test for a case the suite does not have — three overlapping threads (for example seat sets A+B, B+C, and A+C) submitting simultaneously.
+    **Source:** `BookingConcurrencyTests` and its `race` helper in [bookings/tests.py](../backend/bookings/tests.py) — the existing six are `test_overlapping_reversed_ids_all_or_nothing`, `test_identical_key_overlap_replays`, `test_disjoint_same_key_unique_arbitration`, `test_expired_pointer_reclaimed_without_old_booking_lock`, `test_partial_write_rollback`, and `test_simultaneous_confirm_and_cancel`.
+    **Hint:** for your three-way test, think about which thread can win and what the other two must observe; reuse the `race` helper's barrier pattern with three workers.
+    **Verify (example for one existing test; then your new one):** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests.test_overlapping_reversed_ids_all_or_nothing`, and finally the whole class: `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests`.
+    **Expected:** each existing test passes and matches your prediction; your three-way test passes with exactly one committed hold and all-or-nothing rows; no thread leaves a partial write.
 
 11. **Race the same key on the same seat list in the same order.**
     **Goal:** an owner-added test for the one same-key race the suite does not isolate: two threads submitting the identical seat list, in the identical order, with the identical request ID, simultaneously.
     **Source:** the `race` helper in `BookingConcurrencyTests` ([bookings/tests.py](../backend/bookings/tests.py)).
     **Hint:** the existing `test_identical_key_overlap_replays` reverses the order and `test_disjoint_same_key_unique_arbitration` uses disjoint seats — yours differs; expect the replay path in `create_hold` to decide the outcome.
     **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings`.
-    **Expected:** your new test passes: both threads return the same booking, exactly one observes `created=True`, and only one `Booking` row exists; the two existing same-key tests keep passing unchanged.
+    **Expected:** both threads return the same booking, exactly one observes `created=True`, and only one `Booking` row exists; the two existing same-key tests keep passing unchanged.
 
 12. **Race a cancellation against a fresh hold.**
-    **Goal:** an owner-added test where one thread cancels a live hold while another simultaneously places a new hold on one of the same seats.
+    **Goal:** an owner-added test — call it `test_cancel_racing_fresh_hold` — where one thread cancels a live hold while another simultaneously places a new hold on one of the same seats.
     **Source:** `cancel_booking` and `create_hold` in [services.py](../backend/bookings/services.py); the guard that matters is the `current_booking=locked` filter on the pointer-clearing update.
     **Hint:** write down the acceptable end states *before* running: the seat ends up either on the new hold or on nobody, and the cancelled booking must never clear a pointer it no longer owns — the existing `test_cancelled_hold_does_not_clear_replacement` and `test_cancelled_confirmed_retry_preserves_later_allocation` show the sequential versions of this guarantee.
-    **Verify:** run your new test ten times in a loop (`1..10 | ForEach-Object { docker compose ... exec backend python manage.py test <your test> }`).
-    **Expected:** every run ends in an acceptable state; no run leaves a torn pointer.
+    **Verify:** after writing your test, run it directly — `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests.test_cancel_racing_fresh_hold` — and then the whole existing class: `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests`.
+    **Expected:** every run ends in an acceptable state; no run leaves a torn pointer; the existing tests pass unchanged.
 
-13. **Break a guard in the practice worktree and watch which test notices.**
-    **Goal:** feel why a defensive recheck exists by temporarily removing it.
-    **Source:** the post-lock replay recheck in `create_hold` ([services.py](../backend/bookings/services.py), the second lookup of the request key after `_locked_seats()`).
-    **Hint:** delete only that recheck in the **practice worktree**, run `test_identical_key_overlap_replays` repeatedly, and observe flakiness — a race window, not a deterministic failure. This differs from the walkthrough's lock-order exercise: here the lock order is intact; only the replay arbitration is broken.
-    **Verify:** `1..10 | ForEach-Object { docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests.test_identical_key_overlap_replays }`, then restore with `git checkout -- backend/bookings/services.py` **inside the practice worktree** and rerun to green.
-    **Expected:** mixed pass/fail results with the guard removed, consistently green after restoring; your Desktop checkout is never touched.
+13. **Write a deterministic regression test for the post-lock replay recheck.**
+    **Goal:** an owner-added test that would catch the removal of the second request-key lookup in `create_hold` — the recheck after `_locked_seats()` — without modifying any production source.
+    **Source:** the post-lock replay recheck in [services.py](../backend/bookings/services.py), and the lock-blocking pattern already used by `test_expired_pointer_reclaimed_without_old_booking_lock` in [bookings/tests.py](../backend/bookings/tests.py).
+    **Hint:** hold the seat lock in the main thread inside `transaction.atomic()`, create a `Booking` row directly via the ORM with the same `client_request_id` and those seats while the lock is held, start a worker that calls `create_hold` with that same key (it will block on the lock), then commit and release — the worker must return the committed booking as a replay instead of raising.
+    **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec backend python manage.py test bookings.tests.BookingConcurrencyTests` (your test lives in that class).
+    **Expected:** your test passes deterministically against the unmodified practice code — it is a regression guard, not a source change, so there is nothing to restore afterwards.
 
 ### Integration and debugging
 
-14. **Run the whole customer journey on fixture data, backend off.**
-    **Goal:** develop and demo the frontend without a live API, using the built-in fixtures mode.
-    **Source:** `API_MODE` in [config.js](../frontend/src/config.js) and the fixture API in [fixtures.js](../frontend/src/api/fixtures.js), already pinned by tests such as "builds the demo seed with two theatres, inventory, and a lookup history" and "surfaces transient failures and succeeds on retry" in [fixtures.test.js](../frontend/src/api/fixtures.test.js).
-    **Hint:** the config comment explains the opt-in — set `VITE_API_MODE=fixtures` for the practice frontend container and restart it; the practice backend can stay stopped.
-    **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`, then walk the browser journey: theatre → show → seats → hold → confirm → cancel → lookup, all on http://127.0.0.1:5188.
-    **Expected:** the full journey works against fixture data with no backend running; the real API and its database are untouched. Remember: the checked-in E2E script is not run against the practice or Desktop stacks — see [tests/e2e/README.md](../tests/e2e/README.md).
+14. **Run the customer journey on fixture data from a host dev server, and extend the fixtures.**
+    **Goal:** develop against fixtures without the backend, and pin one more fixture behaviour with an owner-added test.
+    **Source:** `API_MODE` in [config.js](../frontend/src/config.js) (opt-in via `VITE_API_MODE`), the fixture API in [fixtures.js](../frontend/src/api/fixtures.js), and its tests in [fixtures.test.js](../frontend/src/api/fixtures.test.js).
+    **Hint:** Compose does **not** forward `VITE_API_MODE` from the host into the frontend container, so run Vite on the host instead: `npm.cmd --prefix frontend ci` once if `frontend\node_modules` is missing, then set `$env:VITE_API_MODE = "fixtures"` and run `npm.cmd --prefix frontend run dev -- --port 5189`, browsing http://127.0.0.1:5189/ — the practice backend can stay stopped. Pick a fixture behaviour not yet covered (browse [fixtures.test.js](../frontend/src/api/fixtures.test.js) first) and add a test for it on the practice container.
+    **Verify:** your owner-added fixture test via `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test`, then walk the browser journey on the host dev server: theatre → show → seats → hold → confirm → cancel → lookup.
+    **Expected:** the full journey works against fixture data with no backend running; your new fixture test passes; the existing fixture tests ("builds the demo seed with two theatres, inventory, and a lookup history", "surfaces transient failures and succeeds on retry") keep passing. The checked-in E2E script is never run here — it belongs to a dedicated isolated QA stack ([tests/e2e/README.md](../tests/e2e/README.md)).
 
-15. **Two browsers fight over one seat.**
-    **Goal:** observe the system's flagship behaviour live: two users, one seat, one winner.
-    **Source:** `holdSeats` in [SeatMapPage.jsx](../frontend/src/pages/SeatMapPage.jsx) and `isSeatConflict` in [client.js](../frontend/src/api/client.js).
-    **Hint:** open the same show's seat map in two browser windows side by side, select the same seat, and click **Hold** in both nearly simultaneously; the losing window should not crash — it should explain.
-    **Verify:** browser observation, with `docker compose -f .\docker-compose.yml -p cineseat-practice ps` showing all three services healthy before you start.
-    **Expected:** one window proceeds to its booking; the other shows the "Some seats were taken first" warning naming the taken seat's label and keeps any other selections — the same behaviour pinned by the existing test "reports taken seats, keeps the rest selected, and retries with a fresh request key" in [customer-flow.test.jsx](../frontend/src/pages/customer-flow.test.jsx). Finish by stopping the practice stack without removing its data.
+15. **Pin the transient-hold retry UI, then fight over a seat in two browsers.**
+    **Goal:** add an owner-added test that a transient 503 during a hold renders the retryable error notice with its retry action; then observe the flagship conflict behaviour live.
+    **Source:** the `isTransient` branch of `holdSeats` in [SeatMapPage.jsx](../frontend/src/pages/SeatMapPage.jsx) (around lines 126–132), `ApiError` in [client.js](../frontend/src/api/client.js), and the seat-conflict branch a few lines above it.
+    **Hint:** for the test, mock the API client's `createHold` to reject with a 503-shaped `ApiError` and assert the notice offers the retry button; for the live part, open the same show's seat map in two browser windows, select the same seat, and click **Hold** in both nearly simultaneously.
+    **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test` for the new test; for the live fight, `docker compose -f .\docker-compose.yml -p cineseat-practice ps` (all healthy) plus the two browser windows.
+    **Expected:** your transient-retry test passes and the existing tests — "reports taken seats, keeps the rest selected, and retries with a fresh request key" ([customer-flow.test.jsx](../frontend/src/pages/customer-flow.test.jsx)) and the countdown and modal tests — stay green; in the browsers, one window proceeds to its booking and the other shows the "Some seats were taken first" warning naming the taken seat's label. Finish by stopping the practice stack without removing its data.
 
 ## Final submission checklist
 
 Before anything leaves your machine, walk this list:
 
 - [ ] **Original scope intact.** The original brief's requirements are met; the eight-seat cap (1–8 distinct seats per booking), the existing API/model/booking semantics, and the one-hall-per-theatre layouts are unchanged; nothing outside the approved scope crept in.
-- [ ] **Docs complete and in place.** `README.md` at the root; the decision record at the canonical root `DECISIONS.md` (with the old `docs/DECISIONS.md` path left as a one-link stub); `docs/CODE_WALKTHROUGH.md`, `docs/contracts.md`, and `docs/INTERVIEW_PRACTICE.md` present and accurate.
-- [ ] **Clean local main.** `git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1` is empty; the practice worktree and its stack are either removed or clearly separated from the submission tree.
+- [ ] **Docs complete and in place.** `README.md` at the root; the decision record at the canonical root `DECISIONS.md` (with the old `docs/DECISIONS.md` path left as a one-link stub), including the AI-use disclosure and evidence in its section 11; `docs/CODE_WALKTHROUGH.md`, `docs/contracts.md`, and `docs/INTERVIEW_PRACTICE.md` present and accurate.
+- [ ] **Clean local main.** `git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1` is empty; the practice worktree and its stack are clearly separated from the submission tree.
 - [ ] **Startup and URLs.** From a clean checkout, `docker compose up --build` works with no environment file, and the URLs answer: http://127.0.0.1:5173/ (customer site), http://127.0.0.1:5173/lookup, http://127.0.0.1:5173/admin/, and health at http://127.0.0.1:8000/api/health/ and through the proxy.
-- [ ] **PostgreSQL evidence.** `docker compose exec backend python manage.py test` is green, including the concurrency suites; `showmigrations` reports everything applied.
-- [ ] **Frontend and browser evidence.** `docker compose exec frontend npm test` and `npm run build` are green; a manual hold → confirm → cancel → lookup journey has been demonstrated or recorded.
+- [ ] **PostgreSQL evidence.** `docker compose exec backend python manage.py test` is green, including the concurrency suites; `docker compose exec backend python manage.py showmigrations` reports everything applied.
+- [ ] **Frontend and browser evidence.** `docker compose exec frontend npm test` and `docker compose exec frontend npm run build` are green; a manual hold → confirm → cancel → lookup journey has been demonstrated or recorded.
+- [ ] **End-to-end evidence, if included, comes from the dedicated isolated QA stack only** — never from the practice or Desktop stacks; see [tests/e2e/README.md](../tests/e2e/README.md).
 - [ ] **Nothing included that should not be.** No secrets (the checked-in `.env.example` is fine; any real-credential `.env` is excluded), no local database volumes or PostgreSQL data files, no `node_modules` or build outputs, no generated assets that were not meant for submission, and no practice-worktree leftovers.
 - [ ] **Permission before sharing or publishing.** Nothing from this repository is shared or published without the owner's explicit approval.
