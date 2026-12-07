@@ -138,17 +138,30 @@ export function createHttpApi({ baseUrl = '/api', fetchImpl = globalThis.fetch }
      */
     async getShow(showId) {
       const theatres = await this.listTheatres()
-      const lists = await Promise.all(
-        theatres.map((theatre) =>
-          this.listShows(theatre.id).catch(() =>
-            new ApiError({ status: 404, code: 'theatre_not_found' }),
-          ),
-        ),
+      const results = await Promise.allSettled(
+        theatres.map((theatre) => this.listShows(theatre.id)),
       )
-      for (const shows of lists) {
-        const match = shows.find((show) => String(show.id) === String(showId))
-        if (match) return match
+
+      const failures = []
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          const match = result.value.find((show) => String(show.id) === String(showId))
+          if (match) return match
+        } else {
+          failures.push(result.reason)
+        }
       }
+
+      // Any failed theatre list leaves the search incomplete, so prefer the
+      // most actionable failure instead of falsely claiming the show is absent.
+      if (failures.length > 0) {
+        throw (
+          failures.find((error) => error?.isTransient) ??
+          failures.find((error) => !error?.isNotFound) ??
+          failures[0]
+        )
+      }
+
       throw new ApiError({
         status: 404,
         code: 'show_not_found',

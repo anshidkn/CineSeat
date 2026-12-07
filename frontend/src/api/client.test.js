@@ -10,6 +10,23 @@ function jsonResponse(body, { status = 200 } = {}) {
   }
 }
 
+function createGetShowFixture(theatreResponses, { theatresResponse } = {}) {
+  const theatres = Object.keys(theatreResponses).map((id) => ({ id: Number(id) }))
+  const fetchImpl = vi.fn(async (url) => {
+    if (url === '/api/theatres/') {
+      return theatresResponse ?? jsonResponse({ theatres })
+    }
+    const match = url.match(/^\/api\/theatres\/([^/]+)\/shows\/$/)
+    if (match && Object.hasOwn(theatreResponses, match[1])) {
+      const entry = theatreResponses[match[1]]
+      if (entry instanceof Error) throw entry
+      return entry
+    }
+    throw new Error(`unexpected ${url}`)
+  })
+  return { api: createHttpApi({ fetchImpl }), fetchImpl }
+}
+
 describe('ApiError', () => {
   it('classifies status codes and seat conflicts', () => {
     const conflict = new ApiError({
@@ -148,24 +165,117 @@ describe('createHttpApi', () => {
   })
 
   it('finds a show by walking theatres, and reports a missing show', async () => {
-    const fetchImpl = vi.fn(async (url) => {
-      if (url === '/api/theatres/') {
-        return jsonResponse({ theatres: [{ id: 1 }, { id: 2 }] })
-      }
-      if (url === '/api/theatres/1/shows/') {
-        return jsonResponse({ shows: [{ id: 5, movie_title: 'First' }] })
-      }
-      if (url === '/api/theatres/2/shows/') {
-        return jsonResponse({ shows: [{ id: 9, movie_title: 'Second' }] })
-      }
-      throw new Error(`unexpected ${url}`)
+    const { api } = createGetShowFixture({
+      1: jsonResponse({ shows: [{ id: 5, movie_title: 'First' }] }),
+      2: jsonResponse({ shows: [{ id: 9, movie_title: 'Second' }] }),
     })
 
-    const api = createHttpApi({ fetchImpl })
     await expect(api.getShow('9')).resolves.toMatchObject({ id: 9, movie_title: 'Second' })
     await expect(api.getShow('404')).rejects.toMatchObject({
       status: 404,
       code: 'show_not_found',
+      message: 'That show could not be found.',
     })
+  })
+
+  it('returns a matching show even when another theatre list fails with 503 or 404', async () => {
+    const { api } = createGetShowFixture({
+      1: jsonResponse({ code: 'service_unavailable', message: 'Temporarily busy.' }, { status: 503 }),
+      2: jsonResponse({ code: 'theatre_not_found', message: 'Theatre not found.' }, { status: 404 }),
+      3: jsonResponse({ shows: [{ id: 9, movie_title: 'Second' }] }),
+    })
+
+    await expect(api.getShow('9')).resolves.toMatchObject({ id: 9, movie_title: 'Second' })
+  })
+
+  it.each([
+    {
+      name: 'preserves a 503 transient ApiError over a non-matching list',
+      theatres: {
+        1: jsonResponse({ shows: [{ id: 5, movie_title: 'First' }] }),
+        2: jsonResponse(
+          { code: 'service_unavailable', message: 'Show schedule is briefly unavailable.' },
+          { status: 503 },
+        ),
+      },
+      expected: {
+        status: 503,
+        code: 'service_unavailable',
+        message: 'Show schedule is briefly unavailable.',
+        isTransient: true,
+      },
+    },
+    {
+      name: 'preserves a network ApiError when a theatre request rejects',
+      theatres: {
+        1: jsonResponse({ shows: [] }),
+        2: new TypeError('failed to fetch'),
+      },
+      expected: {
+        status: 0,
+        code: 'network_error',
+        isNetworkError: true,
+        isTransient: true,
+      },
+    },
+    {
+      name: 'prefers a 503 transient failure over 404 and 500 when multiple lists fail',
+      theatres: {
+        1: jsonResponse({ code: 'theatre_not_found', message: 'Theatre not found.' }, { status: 404 }),
+        2: jsonResponse({ code: 'internal_error', message: 'Unexpected server error.' }, { status: 500 }),
+        3: jsonResponse(null, { status: 503 }),
+      },
+      expected: {
+        status: 503,
+        code: 'request_failed',
+        message: 'The booking service is briefly unavailable. Please try again.',
+        isTransient: true,
+      },
+    },
+    {
+      name: 'prefers a 500 server failure over 404 when no transient failure occurred',
+      theatres: {
+        1: jsonResponse({ code: 'theatre_not_found', message: 'Theatre not found.' }, { status: 404 }),
+        2: jsonResponse({ code: 'internal_error', message: 'Unexpected server error.' }, { status: 500 }),
+      },
+      expected: {
+        status: 500,
+        code: 'internal_error',
+        message: 'Unexpected server error.',
+      },
+    },
+    {
+      name: 'preserves a 404 ApiError when no match is found and another theatre 404s',
+      theatres: {
+        1: jsonResponse({ shows: [{ id: 5, movie_title: 'First' }] }),
+        2: jsonResponse({ code: 'theatre_not_found', message: 'Theatre not found.' }, { status: 404 }),
+      },
+      expected: {
+        status: 404,
+        code: 'theatre_not_found',
+        message: 'Theatre not found.',
+        isNotFound: true,
+      },
+    },
+  ])('$name', async ({ theatres, expected }) => {
+    const { api } = createGetShowFixture(theatres)
+    const error = await api.getShow('9').catch((caught) => caught)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject(expected)
+  })
+
+  it('propagates theatre catalogue failure without masking the ApiError', async () => {
+    const { api, fetchImpl } = createGetShowFixture(
+      {},
+      { theatresResponse: jsonResponse(null, { status: 503 }) },
+    )
+
+    await expect(api.getShow('9')).rejects.toMatchObject({
+      status: 503,
+      code: 'request_failed',
+      message: 'The booking service is briefly unavailable. Please try again.',
+      isTransient: true,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })
