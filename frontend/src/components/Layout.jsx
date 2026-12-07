@@ -49,8 +49,13 @@ function Footer({ note }) {
   return (
     <footer className={styles.footer}>
       <div className={`cs-container ${styles.footerInner}`}>
-        <p className="cs-text-sm cs-muted">{note}</p>
-        <p className="cs-text-sm cs-muted">Times shown in Asia/Kolkata (IST)</p>
+        <p className={styles.footerNote}>{note}</p>
+        <div className={styles.footerLinks}>
+          <Link to="/admin" className={styles.footerLink}>
+            Operator panel
+          </Link>
+          <p className={styles.footerNote}>Times shown in Asia/Kolkata (IST)</p>
+        </div>
       </div>
     </footer>
   )
@@ -73,24 +78,15 @@ export function Layout() {
               end
               className={({ isActive }) => (isActive ? styles.navActive : undefined)}
             >
-              <CinemaIcon name="theatre" size={16} />
+              <CinemaIcon name="theatre" size={15} />
               <span>Theatres</span>
             </NavLink>
             <NavLink
               to="/lookup"
               className={({ isActive }) => (isActive ? styles.navActive : undefined)}
             >
-              <CinemaIcon name="ticket" size={16} />
+              <CinemaIcon name="search" size={15} />
               <span>Find booking</span>
-            </NavLink>
-            <NavLink
-              to="/admin"
-              className={({ isActive }) =>
-                `${styles.navOperator} ${isActive ? styles.navActive : ''}`
-              }
-            >
-              <span>Operator</span>
-              <CinemaIcon name="arrow" size={15} />
             </NavLink>
           </nav>
         </div>

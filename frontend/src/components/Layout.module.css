@@ -27,13 +27,13 @@
 .headerInner {
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.55rem 1rem;
-  padding-block: 0.65rem;
+  gap: 0.45rem 1rem;
+  padding-block: 0.45rem;
 }
 
 .brand {
   width: fit-content;
-  gap: 0.6rem;
+  gap: 0.5rem;
   color: var(--cs-ink);
   text-decoration: none;
 }
@@ -42,12 +42,12 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 11px;
-  background: linear-gradient(145deg, #d8574a, var(--cs-accent));
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 9px;
+  background: var(--cs-accent);
   color: #ffffff;
-  box-shadow: 0 3px 10px rgba(196, 69, 58, 0.25);
+  box-shadow: 0 2px 7px rgba(172, 61, 53, 0.24);
 }
 
 .mark svg {
@@ -61,10 +61,10 @@
 
 .brandName {
   font-family: var(--cs-font-display);
-  font-size: 1.42rem;
+  font-size: 1.1rem;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .brandName i {
@@ -105,12 +105,12 @@
 .nav a,
 .customerLink,
 .operatorNav a {
-  gap: 0.42rem;
-  padding: 0.44rem 0.85rem;
+  gap: 0.4rem;
+  padding: 0.32rem 0.78rem;
   border: 1px solid transparent;
   border-radius: var(--cs-radius-pill);
   color: var(--cs-ink-soft);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -122,24 +122,14 @@
 .nav a:hover,
 .operatorNav a:hover,
 .customerLink:hover {
-  background: var(--cs-surface-alt);
+  background: var(--cs-select-fill);
   color: var(--cs-ink);
 }
 
 .nav a.navActive {
-  background: var(--cs-accent-soft);
+  background: var(--cs-select-fill);
   color: var(--cs-accent-strong);
-  border-color: #f3cbc2;
-}
-
-.navOperator {
-  border-color: var(--cs-border-strong) !important;
-  background: var(--cs-surface);
-  margin-left: 0.25rem;
-}
-
-.navOperator:hover {
-  border-color: var(--cs-accent) !important;
+  border-color: #eccfc7;
 }
 
 .main {
@@ -161,8 +151,31 @@
 .footerInner {
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-  padding-block: 0.95rem;
+  gap: 0.3rem 1rem;
+  padding-block: 0.6rem;
+}
+
+.footerNote {
+  color: var(--cs-muted);
+  font-size: 0.74rem;
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1.1rem;
+}
+
+.footerLink {
+  color: var(--cs-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footerLink:hover {
+  color: var(--cs-accent-strong);
 }
 
 /* ---------- operator shell ---------- */
@@ -287,11 +300,11 @@
 @media (max-width: 36rem) {
   .headerInner {
     gap: 0.45rem;
-    padding-block: 0.55rem;
+    padding-block: 0.4rem;
   }
 
   .brandName {
-    font-size: 1.24rem;
+    font-size: 1rem;
   }
 
   .customerTag {
@@ -299,9 +312,9 @@
   }
 
   .mark {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 9px;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 8px;
   }
 
   .nav {
@@ -309,15 +322,7 @@
   }
 
   .nav a {
-    padding: 0.38rem 0.58rem;
-    font-size: 0.8rem;
-  }
-
-  .nav a svg {
-    display: none;
-  }
-
-  .navOperator {
-    margin-left: 0;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.78rem;
   }
 }
