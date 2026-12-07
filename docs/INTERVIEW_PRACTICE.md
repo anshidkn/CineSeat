@@ -73,9 +73,9 @@ before running container tests — `docker compose -f .\docker-compose.yml -p ci
 
 All exercises below assume this practice environment and **use only practice data** — never the owner's database. Every exercise involves writing code or tests: **existing tests** are named tests already in the repository and must keep passing unless an exercise explicitly says otherwise; **owner-added tests** are tests you will write.
 
-## Fifteen practical exercises
+## Practical exercises
 
-Fifteen numbered, distinct, progressive exercises. Each has a goal, the real source you work against (relative links from this file), a hint, verification commands, and the observation you should expect. No solutions are provided, and none of these are needed for the release: they are practice for you.
+Work through these exercises in the isolated stack. Each includes a goal, a code location or starting point, and a way to verify the result.
 
 ### React, CSS, and accessibility
 
@@ -190,15 +190,26 @@ Fifteen numbered, distinct, progressive exercises. Each has a goal, the real sou
     **Verify:** `docker compose -f .\docker-compose.yml -p cineseat-practice exec frontend npm test` for the new test; for the live fight, `docker compose -f .\docker-compose.yml -p cineseat-practice ps` (all healthy) plus the two browser windows.
     **Expected:** your transient-retry test passes and the existing tests — "reports taken seats, keeps the rest selected, and retries with a fresh request key" ([customer-flow.test.jsx](../frontend/src/pages/customer-flow.test.jsx)) and the countdown and modal tests — stay green; in the browsers, one window proceeds to its booking and the other shows the "Some seats were taken first" warning naming the taken seat's label. Finish by stopping the practice stack without removing its data.
 
+16. **Replace shared artwork and verify the QR.**
+
+    **Goal** — prove the catalogue and the ticket carry the correct data through the browser.
+
+    1. In your isolated practice stack, create two future showtimes with the same movie title. Save a poster and a banner for the movie, and save a theatre image. Load the schedule and home page to verify their display.
+    2. Replace only the banner. Check that both shows return the new `banner_url`, keep the original `poster_url`, and agree on `movie_id`. Try a text file renamed to `.png` and check that the last valid banner remains visible.
+    3. Confirm a booking and scan the QR with a reader. Compare the decoded text to the full reference printed next to the QR. Use the original phone to find the booking and cancel it before showtime.
+    4. Run `docker compose -f .\docker-compose.yml -p cineseat-practice up -d --force-recreate --no-deps backend`. Wait for `/api/health/`, then retrieve the images through the frontend again. The database stores the file associations, and the media volume stores the image bytes.
+
+    **Discuss** — identify where title normalization, image validation, file storage, and booking confirmation happen. Explain why the QR payload is sufficient to copy the reference and what a separate admission-verification workflow would require.
+
 ## Final submission checklist
 
 Before anything leaves your machine, walk this list:
 
-- [ ] **Original scope intact.** The original brief's requirements are met; the eight-seat cap (1–8 distinct seats per booking), the existing API/model/booking semantics, and the one-hall-per-theatre layouts are unchanged; nothing outside the approved scope crept in.
+- [ ] **Scope.** Check the eight-seat cap, the one-hall-per-theatre layout, compatible booking endpoints, optional artwork, and the ticket QR. Compare the QR text to the full reference.
 - [ ] **Docs complete and in place.** `README.md` at the root; the decision record at the canonical root `DECISIONS.md` (with the old `docs/DECISIONS.md` path left as a one-link stub), including the AI-use disclosure and evidence in its section 11; `docs/CODE_WALKTHROUGH.md`, `docs/contracts.md`, and `docs/INTERVIEW_PRACTICE.md` present and accurate.
 - [ ] **Clean local main.** `git -C C:\Users\hp\Desktop\CineSeat status --porcelain=v1` is empty; the practice worktree and its stack are clearly separated from the submission tree.
 - [ ] **Startup and URLs.** From a clean checkout, `docker compose up --build` works with no environment file, and the URLs answer: http://127.0.0.1:5173/ (customer site), http://127.0.0.1:5173/lookup, http://127.0.0.1:5173/admin/, and health at http://127.0.0.1:8000/api/health/ and through the proxy.
-- [ ] **PostgreSQL evidence.** `docker compose exec backend python manage.py test` is green, including the concurrency suites; `docker compose exec backend python manage.py showmigrations` reports everything applied.
+- [ ] **PostgreSQL and media evidence.** `docker compose exec backend python manage.py test` includes the concurrency and image tests. `docker compose exec backend python manage.py showmigrations` reports everything applied. Uploaded artwork is still available after recreating the backend container.
 - [ ] **Frontend and browser evidence.** `docker compose exec frontend npm test` and `docker compose exec frontend npm run build` are green; a manual hold → confirm → cancel → lookup journey has been demonstrated or recorded.
 - [ ] **End-to-end evidence, if included, comes from the dedicated isolated QA stack only** — never from the practice or Desktop stacks; see [tests/e2e/README.md](../tests/e2e/README.md).
 - [ ] **Nothing included that should not be.** No secrets (the checked-in `.env.example` is fine; any real-credential `.env` is excluded), no local database volumes or PostgreSQL data files, no `node_modules` or build outputs, no generated assets that were not meant for submission, and no practice-worktree leftovers.
