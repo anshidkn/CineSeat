@@ -107,16 +107,27 @@
   font-weight: 700;
 }
 
-.checkoutHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.85rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--cs-border);
+.bookingPage { max-width: 62rem; margin-inline: auto; }
+.primaryColumn, .ticketSection { display: grid; gap: 1rem; min-width: 0; }
+.selectionSummary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .85rem;
+  margin: .6rem 0;
+  padding: 1.25rem;
+  border: 1px solid #eed5ba;
+  border-radius: .8rem;
+  background: linear-gradient(115deg, #fff0dd, #fffaf5);
 }
+.selectionSummary dt { color: var(--cs-muted); font-size: .8rem; }
+.selectionSummary dd { margin: .3rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.checkoutActions, .ticketActions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; }
+.ticketActions { justify-content: center; }
+.checkoutActions button { min-width: min(100%, 12rem); }
+.checkoutFields { align-items: start; }
+.confirmedNotice { display: flex; align-items: center; gap: .8rem; padding: 1rem 1.3rem; border: 1px solid var(--cs-success-border); background: var(--cs-success-soft); border-radius: .8rem; }
+.confirmedNotice svg { flex: none; background: var(--cs-success); color: white; border-radius: 50%; padding: .2rem; }
+.confirmedNotice h2 { color: var(--cs-success); }
 
 .formCard {
   display: grid;
@@ -200,7 +211,7 @@
 .ticketPass {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(13.5rem, 15.5rem);
-  border: 1px solid var(--cs-success-border);
+  border: 1px solid #e8c5a2;
   border-radius: var(--cs-radius-lg);
   background: var(--cs-surface);
   box-shadow: var(--cs-shadow);
@@ -209,35 +220,16 @@
 
 .ticketMain {
   display: grid;
-  gap: 0.75rem;
-  padding: var(--cs-panel-pad);
-  background: linear-gradient(180deg, #effaf4 0%, #ffffff 55%);
+  grid-template-columns: clamp(5rem, 14vw, 10rem) minmax(0,1fr);
+  gap: clamp(.8rem, 2.5vw, 2rem);
+  align-items: center;
+  padding: clamp(1rem, 2vw, 1.8rem);
+  background: linear-gradient(120deg, #fffdf8, #fff6eb);
 }
-
-.ticketMetaGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.65rem;
-  margin: 0;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--cs-border);
-  border-radius: var(--cs-radius-sm);
-  background: var(--cs-surface-warm);
-}
-
-.ticketMetaGrid dt {
-  color: var(--cs-muted);
-  font-size: 0.75rem;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.ticketMetaGrid dd {
-  margin: 0.12rem 0 0;
-  font-size: 0.86rem;
-  font-weight: 650;
-}
+.ticketArt { width: 100%; aspect-ratio: 2/3; object-fit: cover; object-position: 20% center; border-radius: .65rem; }
+.ticketDetails { display: grid; gap: .75rem; }
+.ticketDetails p { display: flex; align-items: center; gap: .5rem; }
+.ticketDetails svg { flex: none; color: var(--cs-accent-strong); }
 
 .ticketStub {
   position: relative;
@@ -393,7 +385,7 @@
 
 /* ---------- responsive ---------- */
 
-@media (max-width: 54rem) {
+@media (max-width: 40rem) {
   .checkoutGrid {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -1,6 +1,6 @@
 .wrap {
-  --chair-width: 26px;
-  --chair-height: 22px;
+  --chair-width: 2.4rem;
+  --chair-height: 2.15rem;
   --seat-gap: 0.4rem;
   --aisle-gap: 0.6rem;
   display: grid;
@@ -33,13 +33,13 @@
 
 .screenBar {
   width: min(84%, 30rem);
-  height: 7px;
+  height: 14px;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  background: var(--cs-screen-bar);
+  border-top: 5px solid var(--cs-screen-bar);
 }
 
 .screenCaption {
-  color: var(--cs-screen-bar);
+  color: var(--cs-muted);
   font: 650 0.66rem/1 var(--cs-font-sans);
   letter-spacing: 0.5em;
   text-indent: 0.5em;
@@ -94,7 +94,7 @@
   width: var(--chair-width);
   height: var(--chair-height);
   padding: 0 0.08rem 0.14rem;
-  font: 700 0.6rem/1 var(--cs-font-mono);
+  font: 700 0.78rem/1 var(--cs-font-mono);
 }
 
 .wrap[data-readonly='true'] .seat {
@@ -234,8 +234,8 @@ button.seat:hover:not([aria-disabled='true']) .cushion {
 
 @media (max-width: 48rem) {
   .wrap {
-    --chair-width: 24px;
-    --chair-height: 20px;
+    --chair-width: 2.25rem;
+    --chair-height: 2rem;
     --seat-gap: 0.3rem;
     --aisle-gap: 0.45rem;
     padding: 0.6rem 0.35rem 0.7rem;

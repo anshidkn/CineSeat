@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import jsQR from 'jsqr'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -16,7 +17,7 @@ describe('customer booking flow', () => {
 
     await user.click(screen.getByRole('link', { name: /View shows at Grand Cinema/i }))
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Grand Cinema' }),
+      await screen.findByRole('heading', { level: 1, name: 'Showtimes at Grand Cinema' }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: /Choose seats for Film A/i }))
@@ -167,7 +168,24 @@ describe('customer booking flow', () => {
 
     expect(await screen.findByRole('heading', { name: 'Booking confirmed' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: longTitle })).toBeInTheDocument()
-    expect(screen.getAllByText(fullUuid).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText(fullUuid)).toBeVisible()
+    const svg = screen.getByRole('img', { name: 'Booking reference QR code' })
+    const modules = Number(svg.getAttribute('viewBox').split(' ')[2])
+    const scale = 4
+    const width = modules * scale
+    const pixels = new Uint8ClampedArray(width * width * 4).fill(255)
+    // Rasterize the SVG's dark horizontal module runs on its white quiet zone.
+    const runs = svg.querySelector('path:last-child').getAttribute('d')
+    for (const match of runs.matchAll(/M(\d+)[ ,](\d+)\s*h(\d+)v1H\d+z/g)) {
+      const [x, y, length] = match.slice(1).map(Number)
+      for (let row = y * scale; row < (y + 1) * scale; row++) {
+        for (let col = x * scale; col < (x + length) * scale; col++) {
+          const offset = (row * width + col) * 4
+          pixels.fill(0, offset, offset + 3)
+        }
+      }
+    }
+    expect(jsQR(pixels, width, width)?.data).toBe(fullUuid)
     expect(screen.getByRole('link', { name: 'Book another show' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Look up this booking' })).toHaveAttribute('href', '/lookup')
   })

@@ -48,11 +48,11 @@
   --cs-info-border: #bdd4e7;
 
   /* Seat state tokens — reference values, four states only (no cancelled-X) */
-  --cs-seat-free: #e8eff7;
-  --cs-seat-free-border: #7e91a8;
+  --cs-seat-free: #faf8f5;
+  --cs-seat-free-border: #bdb8b5;
   --cs-seat-free-text: #2a394a;
 
-  --cs-seat-selected: #f28379;
+  --cs-seat-selected: #a63329;
   --cs-seat-selected-border: #8d2a22;
   --cs-seat-selected-text: #ffffff;
 

@@ -46,11 +46,14 @@ export default function HomePage() {
 
   return (
     <div className="cs-page">
-      <div className={styles.pageBand}>
-        <p className={styles.crumbs}>Home / Theatres</p>
-        <h1>Choose a theatre</h1>
-        <p className={styles.bandLede}>Pick a venue to see its showtimes and hold seats for five minutes.</p>
-      </div>
+      <header className={styles.hero}>
+        <h1><em>Book Your</em><br />Movie Experience</h1>
+        <p>Find theatres, check showtimes, choose your seats,<br className={styles.heroBreak} /> and book in seconds.</p>
+        <a className="cs-button cs-button--primary" href="#theatres">
+          <CinemaIcon name="search" size={18} /> Find a theatre
+        </a>
+      </header>
+      <div id="theatres" className={styles.theatreAnchor}>
 
       {status === 'loading' && !data ? (
         <LoadingState label="Loading theatres…" />
@@ -63,10 +66,10 @@ export default function HomePage() {
       ) : (
         <section className={styles.theatrePanel} aria-labelledby="theatres-heading">
           <div className={styles.panelHead}>
-            <h2 id="theatres-heading">Theatres</h2>
+            <h2 id="theatres-heading">Theatres Near You</h2>
             {Array.isArray(data) ? (
               <span className={styles.panelMeta}>
-                {data.length} {data.length === 1 ? 'venue' : 'venues'}
+                {data.length} {data.length === 1 ? 'theatre' : 'theatres'}
               </span>
             ) : null}
           </div>
@@ -81,7 +84,7 @@ export default function HomePage() {
                     className={styles.venueRow}
                     aria-label={`View shows at ${theatre.name}`}
                   >
-                    <TheatrePhoto slug={theatre.slug} className={styles.venueThumb} />
+                    <TheatrePhoto slug={theatre.slug} imageUrl={theatre.image_url} className={styles.venueThumb} />
                     <span className={styles.venueCopy}>
                       <h3 className={styles.venueName}>{theatre.name}</h3>
                       {layout ? (
@@ -99,7 +102,7 @@ export default function HomePage() {
         </section>
       )}
 
-      <div className={styles.filmStrip} aria-hidden="true" />
+      </div>
     </div>
   )
 }

@@ -54,7 +54,6 @@ function Footer({ note }) {
           <Link to="/admin" className={styles.footerLink}>
             Operator panel
           </Link>
-          <p className={styles.footerNote}>Times shown in Asia/Kolkata (IST)</p>
         </div>
       </div>
     </footer>
@@ -88,6 +87,9 @@ export function Layout() {
               <CinemaIcon name="search" size={15} />
               <span>Find booking</span>
             </NavLink>
+            <NavLink to="/admin" className={styles.adminLink}>
+              <CinemaIcon name="theatre" size={15} /> Admin / Operator
+            </NavLink>
           </nav>
         </div>
       </header>
@@ -105,6 +107,7 @@ export function AdminLayout() {
   const mainRef = useRouteFocus()
   const { pathname, hash } = useLocation()
   const sections = [
+    ['dashboard', 'theatre', 'Dashboard'],
     ['theatres', 'theatre', 'Theatres'],
     ['schedule', 'calendar', 'Show schedule'],
     ['create-show', 'add', 'Create a show'],
@@ -122,7 +125,7 @@ export function AdminLayout() {
         <nav className={styles.operatorNav} aria-label="Operator">
           {onAdminIndex ? (
             sections.map(([id, icon, title], index) => {
-              const active = hash === `#${id}` || (!hash && index === 3)
+              const active = hash === `#${id}` || (!hash && index === 0)
               return (
                 <a
                   key={id}

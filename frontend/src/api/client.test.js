@@ -77,6 +77,20 @@ describe('createHttpApi', () => {
     )
   })
 
+  it.each([
+    ['saveMovieArtwork', 'poster', '/api/operator/movies/3/artwork/'],
+    ['saveTheatreArtwork', 'image', '/api/operator/theatres/3/artwork/'],
+  ])('sends %s as browser multipart with its boundary intact', async (method, field, path) => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ id: 3 }))
+    const api = createHttpApi({ fetchImpl })
+    const form = new FormData()
+    form.append(field, new File(['abc'], 'photo.jpg', { type: 'image/jpeg' }))
+    await api[method](3, form)
+    expect(fetchImpl).toHaveBeenCalledWith(path, expect.objectContaining({
+      method: 'PATCH', body: form, headers: { Accept: 'application/json' },
+    }))
+  })
+
   it('sends the hold body with seat_ids and request_id', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ reference: 'CS-1' }))
     const api = createHttpApi({ fetchImpl })

@@ -6,7 +6,18 @@ const DEFAULT_MESSAGES = {
   503: 'The booking service is briefly unavailable. Please try again.',
 }
 
+/**
+ * @typedef {object} ApiErrorDetails
+ * @property {string} [code]
+ * @property {string} [message]
+ * @property {number} [status]
+ * @property {any[]} [seatIds]
+ */
+
 export class ApiError extends Error {
+  /**
+   * @param {ApiErrorDetails} [details]
+   */
   constructor({ code = 'request_failed', message, status = 0, seatIds = [] } = {}) {
     super(message ?? DEFAULT_MESSAGES[status] ?? DEFAULT_MESSAGES[400])
     this.name = 'ApiError'
@@ -54,7 +65,18 @@ export function apiErrorFromResponse(status, payload) {
  * unwrapped values the pages need (`theatres`, `shows`, a booking, a seat map).
  */
 export function createHttpApi({ baseUrl = '/api', fetchImpl = globalThis.fetch } = {}) {
+  /**
+   * @typedef {object} RequestOptions
+   * @property {string} [method]
+   * @property {unknown} [body]
+   * @property {AbortSignal} [signal]
+   */
+  /**
+   * @param {string} path
+   * @param {RequestOptions} [options]
+   */
   async function request(path, { method = 'GET', body, signal } = {}) {
+    const multipart = body instanceof FormData
     let response
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
@@ -62,9 +84,9 @@ export function createHttpApi({ baseUrl = '/api', fetchImpl = globalThis.fetch }
         signal,
         headers: {
           Accept: 'application/json',
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(body === undefined || multipart ? {} : { 'Content-Type': 'application/json' }),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: multipart ? body : JSON.stringify(body),
       })
     } catch (error) {
       if (error?.name === 'AbortError') throw error
@@ -117,11 +139,17 @@ export function createHttpApi({ baseUrl = '/api', fetchImpl = globalThis.fetch }
         (data) => data?.bookings ?? [],
       ),
 
-    cancelBooking: (reference, { phone } = {}) =>
+    cancelBooking: (reference, /** @type {{phone?: string}} */ { phone } = {}) =>
       request(`/bookings/${encodeURIComponent(reference)}/cancel/`, {
         method: 'POST',
         body: phone ? { phone } : {},
       }),
+
+    saveMovieArtwork: (id, form) =>
+      request(`/operator/movies/${encodeURIComponent(id)}/artwork/`, { method: 'PATCH', body: form }),
+
+    saveTheatreArtwork: (id, form) =>
+      request(`/operator/theatres/${encodeURIComponent(id)}/artwork/`, { method: 'PATCH', body: form }),
 
     listOperatorShows: () =>
       request('/operator/shows/').then((data) => data?.shows ?? []),
